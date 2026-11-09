@@ -1,0 +1,27 @@
+# macOS / editor workspace files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Local configuration, credentials and diagnostics
+.env
+.env.*
+!.env.example
+local/
+*.log
+
+# Local reference sources and database exports
+/reference/
+*.dt
+*.cf
+*.cfu
+*.1CD
+*.1CL
+*.v8i
+
+# Build output (distribute approved .cfe files through releases)
+/build/
+/dist/
+*.cfe

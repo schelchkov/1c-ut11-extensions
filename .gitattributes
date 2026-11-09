@@ -1,0 +1,12 @@
+* text=auto
+*.md text eol=lf
+*.bsl text eol=lf
+*.os text eol=lf
+*.xml text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.cfe binary
+*.cf binary
+*.cfu binary
+*.dt binary
