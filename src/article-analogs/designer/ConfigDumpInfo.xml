@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<ConfigDumpInfo xmlns="http://v8.1c.ru/8.3/xcf/dumpinfo" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" format="Hierarchical" version="2.15">
+	<ConfigVersions>
+		<Metadata name="Catalog.Марки" id="430d36d9-d928-4c50-b19e-a151fd60b71e" configVersion="50642478082531a829a93eb9b199b73af12a0502"/>
+		<Metadata name="Catalog.Номенклатура" id="f71b6079-e606-4aa7-bb31-62fa32b626a6" configVersion="c68aaaed20ffa55eaaaa0322e54d217800473b17">
+			<Metadata name="Catalog.Номенклатура.Attribute.Марка" id="571a763c-52b3-4e1e-a599-5f8a5cc50dd5"/>
+			<Metadata name="Catalog.Номенклатура.Attribute.Артикул" id="cb7d4c8a-bbce-4e3c-9d00-d3f93bce6aab"/>
+		</Metadata>
+		<Metadata name="CommonModule.ПА_ПоискАналоговСервер" id="566a71ad-7227-4bea-8a0b-869956b5482f" configVersion="6bf8d87db04f059abdb12f3fcb51035cbeddce1e"/>
+		<Metadata name="CommonModule.ПА_ПоискАналоговСервер.Module" id="566a71ad-7227-4bea-8a0b-869956b5482f.0" configVersion="b38ceb68ff0215b7ad342db41961d1a0803c0a41"/>
+		<Metadata name="CommonModule.ПодборТоваровКлиентСервер" id="32bb0331-caa9-442a-966f-d6d771b25a22" configVersion="0bf1a4c7bfa4c8b8d02916b4f199786e96df58a4"/>
+		<Metadata name="CommonModule.ФайловаяСистемаКлиент" id="39136770-fc53-46d2-a0c6-f04169039a3e" configVersion="3c250569fcc52bcffc854c4932326d2e402560f5"/>
+		<Metadata name="CommonPicture.Набор" id="d21e95ff-1d83-47c9-88a3-4dd078a47efa" configVersion="e5cfc81966431c9296f4f8efbb3dd7e6bc5240f2"/>
+		<Metadata name="CommonPicture.Наборы" id="17bfdccf-b6c7-4b31-b967-cb5b0c62fe68" configVersion="504d72dc03c3bc7ec31bf952e054068c3a94477b"/>
+		<Metadata name="CommonPicture.Номенклатура" id="82d90ffd-1a6e-43f3-97cd-9102a540d929" configVersion="8ba29f254c8e5c55231b26149e3589a608a2c4ef"/>
+		<Metadata name="CommonPicture.НоменклатураПродаваемаяСовместно" id="7a1b1d1a-7b0c-428e-9e2f-7b3d503f391f" configVersion="f4675ffe72837997a7049d9a30775b7992a7cd2b"/>
+		<Metadata name="CommonPicture.ПрочиеПользовательскиеНастройки" id="eef7f513-938d-4c17-9f3f-ac754887f566" configVersion="121f853d1242a57d38a4a90f267a956993073891"/>
+		<Metadata name="CommonPicture.СостояниеНоменклатурыПродаваемойСовместно" id="3799ac0b-bd8a-4a34-8cdd-8a57dba8a452" configVersion="58494deb570b4b19471065a9fa3a1cf75b2a69f7"/>
+		<Metadata name="CommonPicture.ФильтрПоСвойствам" id="284e818a-1d6a-46be-80ec-413e34489252" configVersion="75f4e6407bbb4eaef9ea0d97611a8846e75af65f"/>
+		<Metadata name="Configuration.ПА_ПоискАналогов" id="60d26597-32a4-4e66-b750-6a118829ac12" configVersion="33ce446050f4a40b255076ad94e71d90fbc51379"/>
+		<Metadata name="DataProcessor.ПодборТоваровВДокументПродажи" id="c08cc695-089b-4c0b-87a5-7ea4977479f7" configVersion="153069d7a222e67b4f4af67fd93366edf2c8fc4e"/>
+		<Metadata name="DataProcessor.ПодборТоваровВДокументПродажи.Form.Форма" id="203d16fa-ac93-4611-879c-0a2716ef98d0" configVersion="f780a95596d6ec39eb2d23ad3abd72932b6f4338"/>
+		<Metadata name="DataProcessor.ПодборТоваровВДокументПродажи.Form.Форма.Form" id="203d16fa-ac93-4611-879c-0a2716ef98d0.0" configVersion="82d28229080951e1ab88ff28401e2a2d4b639ae2"/>
+		<Metadata name="Document.ЧекККМ" id="7219cafa-a538-4346-a6fd-2eb2d9ee6f31" configVersion="d3f7a9b8f8a077dcff8a57c746ca8aa1ad010b34"/>
+		<Metadata name="Enum.СпособыФормированияСегментов" id="c11af8d4-8d19-4d44-a6b6-acb8e7497fdd" configVersion="e9d6198c94f304c2bbc9af30c7e4ec2e4b2cdcaa">
+			<Metadata name="Enum.СпособыФормированияСегментов.EnumValue.ПериодическиОбновлять" id="6fd72692-935e-4393-9f6e-081de853da22"/>
+			<Metadata name="Enum.СпособыФормированияСегментов.EnumValue.ФормироватьВручную" id="f792a62c-590f-49a8-a6ef-0be6191d421c"/>
+		</Metadata>
+		<Metadata name="Enum.СтатусыДействияВидовЦен" id="435cdd0a-277e-4f5a-8949-ddc57df10dfc" configVersion="9974192ed3c39d41864204c6065a8b912be9066a">
+			<Metadata name="Enum.СтатусыДействияВидовЦен.EnumValue.Действует" id="644b38bf-babc-45e1-aa92-81df0f8e9071"/>
+		</Metadata>
+		<Metadata name="Language.Русский" id="3e1bc90a-4872-4b08-a85d-41cb1387d1e6" configVersion="198e7de45d2a2adbdfcb2d0f3532ecc01b11719d"/>
+		<Metadata name="Role.ПА_ОсновнаяРоль" id="4aab727a-7c79-4121-a08d-bd18008d1982" configVersion="6a99b162f127da9dac6680223964a76253a28030"/>
+		<Metadata name="StyleItem.ПоясняющийТекст" id="6cf4b6f7-4e47-4dcd-bedb-1affdb5336bf" configVersion="28bfda36e30a255076224f5314141cd397338764"/>
+	</ConfigVersions>
+</ConfigDumpInfo>
