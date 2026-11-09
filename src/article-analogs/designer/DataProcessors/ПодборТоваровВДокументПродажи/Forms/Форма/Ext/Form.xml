@@ -4,9 +4,6 @@
 	<AutoCommandBar name="ФормаКоманднаяПанель" id="-1">
 		<Autofill>false</Autofill>
 	</AutoCommandBar>
-	<Events>
-		<Event name="OnCreateAtServer" callType="After">ПА_ПриСозданииНаСервереПосле</Event>
-	</Events>
 	<ChildItems>
 		<UsualGroup name="ГруппаКоманднаяПанельФормы" id="657">
 			<Title>

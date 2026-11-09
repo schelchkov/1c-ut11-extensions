@@ -4,6 +4,7 @@
 .vscode/
 *.swp
 *~
+__pycache__/
 
 # Local configuration, credentials and diagnostics
 .env
