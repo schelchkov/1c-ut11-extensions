@@ -1,0 +1,157 @@
+{
+  "extension": "ПА_ПоискАналогов",
+  "display_name": "Поиск аналогов по артикулу",
+  "version": "0.1.1",
+  "date": "2026-11-09",
+  "tag": "article-analogs/v0.1.1",
+  "uuid": "60d26597-32a4-4e66-b750-6a118829ac12",
+  "platform": "8.3.22.1750",
+  "configuration": "Управление торговлей 11.5.12.64",
+  "compatibility_mode": "8.3.17",
+  "client": "thin",
+  "database_mode": "client-server",
+  "source_directory": "src/article-analogs/designer",
+  "cfe": {
+    "path": "dist/ПА_ПоискАналогов_0.1.1.cfe",
+    "size_bytes": 53096,
+    "sha256": "844b8e1a9880afe1f8f60e886c863199903659500d6ac3340fd57a36ca8872c8",
+    "stored_in_git": false
+  },
+  "validation": {
+    "runtime": "confirmed by user on test database",
+    "runtime_executed_by_agent": false,
+    "xml_parsing": "passed",
+    "extension_identity": "matched original 0.1.0",
+    "orphan_event_bindings": "none",
+    "button_bsl": "unchanged from user-built 0.1.0",
+    "source_files_received_from_configurator": true
+  },
+  "source_files": [
+    {
+      "path": "Catalogs/Марки.xml",
+      "sha256_export_bytes": "f2488583d15c22e3e95236323b1852fb55264461e71b9246448856ee9645e16e",
+      "sha256_git_blob_lf": "e1c6618fb57939159e380702a848cb32c95c93af7925269e21cdd54f0140b905"
+    },
+    {
+      "path": "Catalogs/Номенклатура.xml",
+      "sha256_export_bytes": "dced413ee1f39b7800b597990f87ee1014ec610edd1675a2357686c62a5c1ac8",
+      "sha256_git_blob_lf": "22b059b4422d7237918f3b8e28857db5bb4a8e3383e93a73de2811838e9e3aeb"
+    },
+    {
+      "path": "CommonModules/ПА_ПоискАналоговСервер/Ext/Module.bsl",
+      "sha256_export_bytes": "e3b0aace910dccdaa068308085f54d58d4070f3601b1f8d59d145257004e173e",
+      "sha256_git_blob_lf": "a78ae709b895470f38a55e4b45ae739b285948be0f507ce762a3c75edeb5ad90"
+    },
+    {
+      "path": "CommonModules/ПА_ПоискАналоговСервер.xml",
+      "sha256_export_bytes": "a1180a5635aef39b6ff0095aee228883648942568fbfa26bd3c99ec0d45254fe",
+      "sha256_git_blob_lf": "7cfe4195e98856f1d3332d90f0f28083bc270925e3e64f1e8db5c18a803a3527"
+    },
+    {
+      "path": "CommonModules/ПодборТоваровКлиентСервер.xml",
+      "sha256_export_bytes": "f1e18a01c321db9a77219b4c1f0399ed1db2f75d3ee33d2197c72f10fe31dc53",
+      "sha256_git_blob_lf": "ae2d12f49787d36f499552e591c0910d06eb571b45ad2061f1cc3e2a1b8a500d"
+    },
+    {
+      "path": "CommonModules/ФайловаяСистемаКлиент.xml",
+      "sha256_export_bytes": "4716304050022e9b1b5e06ec8f1c33ce269a0bbb033505d7546c5ac7144aad6d",
+      "sha256_git_blob_lf": "b31406433c55caa5598884da14777bc0caf9920d3fe31312076cdfe8c2e6c33e"
+    },
+    {
+      "path": "CommonPictures/Набор.xml",
+      "sha256_export_bytes": "550a8fbd5ff45e28f71f82353c8070c0549db6bfc4dddccf5933de502f879e01",
+      "sha256_git_blob_lf": "791939a845c1fb833942e208529863953092fac3a950f90fd2f85879295baa1f"
+    },
+    {
+      "path": "CommonPictures/Наборы.xml",
+      "sha256_export_bytes": "6eeb5d9eff340de340a355537387286f25e8edfccbe1fe32c8735d8617819754",
+      "sha256_git_blob_lf": "6989be512bb4b6ada5f463a9f0ad859a69b798a300459ff3d9b69609600263a6"
+    },
+    {
+      "path": "CommonPictures/Номенклатура.xml",
+      "sha256_export_bytes": "2e2db4560e1725f9c9d7b9245dc66ff54a8b61769372b6826654cef8a9b90e86",
+      "sha256_git_blob_lf": "8829a63e28a7873fffc24eb06b67839dfc054a0a2c4464e26d5ca578e3901cc8"
+    },
+    {
+      "path": "CommonPictures/НоменклатураПродаваемаяСовместно.xml",
+      "sha256_export_bytes": "e8f69ebb553f8dabdce9f5e2af6f74da061895d4e0f5b12f3923afd7146e574f",
+      "sha256_git_blob_lf": "7abec6023a692afc42e7a620a685e9ec63c9844a15b38e5b4d1b132c3178b633"
+    },
+    {
+      "path": "CommonPictures/ПрочиеПользовательскиеНастройки.xml",
+      "sha256_export_bytes": "307676cc7a2e2b165b46fa9fd1b62eebbd117e618657133d7bc7e3ce10ce0f2d",
+      "sha256_git_blob_lf": "ad2e3a77eaa1837ecfddec41697b305651d93b57a61b5e46ab784bb5d4a3c4a1"
+    },
+    {
+      "path": "CommonPictures/СостояниеНоменклатурыПродаваемойСовместно.xml",
+      "sha256_export_bytes": "2e5393e94cc726b4a215d9e21977c9f62540496c80b9581a50a29b10bf3d81cb",
+      "sha256_git_blob_lf": "83f91cb6dfa3946f5d0d0f0f8fe79d66a1f75139fe42319974b7bea3b96675dd"
+    },
+    {
+      "path": "CommonPictures/ФильтрПоСвойствам.xml",
+      "sha256_export_bytes": "41511c169f6aa5bea2f00b12a866ddd0487786568a2a8c56d38d46ab308f9cc4",
+      "sha256_git_blob_lf": "5c163b81d1b1f39a3790aaa081d6d31157047fe7f3b8c7d283b386e32cd4aa2e"
+    },
+    {
+      "path": "ConfigDumpInfo.xml",
+      "sha256_export_bytes": "c8156bfd4bb37697db95468d75dab31a8547723845082f898efde876a096c04f",
+      "sha256_git_blob_lf": "6837881689f6086ed0ebfc5b9047d88e1c2640e4450459f8db3868f802e11cda"
+    },
+    {
+      "path": "Configuration.xml",
+      "sha256_export_bytes": "c20e442d1851bfd129c925989ecc5df31e25909a6082f349aaf504df252db87d",
+      "sha256_git_blob_lf": "f83ea278f1cd744e7dfc2555c538d9b7b23bbd45a1397a192126c9a35815c219"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl",
+      "sha256_export_bytes": "e86a2f47600596d7943fefcce4a293a3c144a449dc0426d4dce4a2f01a83fb6e",
+      "sha256_git_blob_lf": "ef7635ae209803ef7fd212878e33ba2ba90f599d8dbeaa378a57526bea081035"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form.xml",
+      "sha256_export_bytes": "b1e42fbeedfd6a0e406efdab33f9ff4edb662b7c19272f5e3e1d0182a3626995",
+      "sha256_git_blob_lf": "d657fd3be05a6421bb88ca55e4677bbb0b9a15d451f60589b6014592f63536c7"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма.xml",
+      "sha256_export_bytes": "dc198dd689c57d9b7fceffa311806f3c0cfdbeb09a66fcd79ef079130c53da31",
+      "sha256_git_blob_lf": "37e48a6d190200d5f55f4bd7750df17f866b4873e9269a4b42760dcb2c13edb1"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи.xml",
+      "sha256_export_bytes": "6100e8f8f58a65cd99dd7d1ce379b5ea103a158ba298fc4ac6c0fd018032262b",
+      "sha256_git_blob_lf": "765014d774ee58247157864a700b7577065e490f5868e5e849d5ddb34e564fca"
+    },
+    {
+      "path": "Documents/ЧекККМ.xml",
+      "sha256_export_bytes": "b3ec7c1dd3ee4ca999cdac8c8a07f125af91749c9f3da90ca7bc4110c0d4a97b",
+      "sha256_git_blob_lf": "41fde427537b9c2a0e44dd580ccc4425ef9ca0a80cd37a80eff77222071d1203"
+    },
+    {
+      "path": "Enums/СпособыФормированияСегментов.xml",
+      "sha256_export_bytes": "264b50a33e3e3c8e44e5e34a8773ccda1175a213a8c858422a096221ad559d82",
+      "sha256_git_blob_lf": "21f702ccadabf292b7d109cce7fa0ee2ec6dd618070a2b1cee1af64a7b8730d6"
+    },
+    {
+      "path": "Enums/СтатусыДействияВидовЦен.xml",
+      "sha256_export_bytes": "e9b4a0bcea5c4486185c1efa861aa913cb293cf636ffec109341929b3c4814d8",
+      "sha256_git_blob_lf": "f20ac7c8494499b4b496ba0f7a628a3727aa1fa4cf16e7573914538f664c1be1"
+    },
+    {
+      "path": "Languages/Русский.xml",
+      "sha256_export_bytes": "b97ee54bdf59739e15f151222f2133b46a5c4726aab40f2be87cb8cf6110461d",
+      "sha256_git_blob_lf": "3cf129b97c9df7ed3ed0bf625b20636cb80c3939287e59fc65e8486471c31169"
+    },
+    {
+      "path": "Roles/ПА_ОсновнаяРоль.xml",
+      "sha256_export_bytes": "2cd3c05ed0e286d6ecbdeb22dbea1d165cf70268bb7bd2992f235b761040e090",
+      "sha256_git_blob_lf": "f580c8ad4f248202dbaee9337cd8941b391a61fa7169ef16e616b72c5b7feea9"
+    },
+    {
+      "path": "StyleItems/ПоясняющийТекст.xml",
+      "sha256_export_bytes": "968aeff9e06ced721fe86b87627b1ff550f7dbfaf29b0f40cd711f2d42e9f985",
+      "sha256_git_blob_lf": "5a486c500d662dd83e196acf55267d3db9b0cee0d4a6211f7852dd82aee28ceb"
+    }
+  ],
+  "source_hash_policy": "Export hashes use received file bytes. Git blob hashes use LF line endings as required by .gitattributes; UTF-8 BOM is preserved."
+}
