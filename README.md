@@ -8,7 +8,7 @@
 
 | Расширение | Версия | Что делает | Исходники и версия |
 | --- | --- | --- | --- |
-| **Поиск аналогов по артикулу** (`ПА_ПоискАналогов`) | **0.1.1** | В РМК, в «Подборе товаров в чек ККМ», добавляет две кнопки для выбранного товара. ROSSKO открывает поиск по бренду и артикулу, Автотранзит — по артикулу с аналогами. | [Исходники](src/article-analogs/designer/), [описание версии](docs/releases/article-analogs-0.1.1.md), тег [`article-analogs/v0.1.1`](https://github.com/schelchkov/1c-ut11-extensions/tree/article-analogs/v0.1.1) |
+| **Поиск аналогов по артикулу** (`ПА_ПоискАналогов`) | **0.1.1** | В РМК, в «Подборе товаров в чек ККМ», добавляет две кнопки для выбранного товара. ROSSKO открывает поиск по бренду и артикулу, Автотранзит — по артикулу с аналогами. | [Исходники 0.1.1](https://github.com/schelchkov/1c-ut11-extensions/tree/article-analogs/v0.1.1/src/article-analogs/designer), [описание версии](docs/releases/article-analogs-0.1.1.md), тег [`article-analogs/v0.1.1`](https://github.com/schelchkov/1c-ut11-extensions/tree/article-analogs/v0.1.1) |
 | **Быстрая печать ценников и этикеток** (`БПЦ_БыстраяПечать`) | **0.1.0** | Этикетка выделенной строки РМК; ценник и этикетка из подбора в чек ККМ. Одна позиция, количество 1, цена из подбора, персональные макеты, ручная печать. | [Исходники 0.1.0](https://github.com/schelchkov/1c-ut11-extensions/tree/quick-label-printing/v0.1.0/src/quick-label-printing/designer), [описание версии](https://github.com/schelchkov/1c-ut11-extensions/blob/quick-label-printing/v0.1.0/docs/releases/quick-label-printing-0.1.0.md), тег [`quick-label-printing/v0.1.0`](https://github.com/schelchkov/1c-ut11-extensions/tree/quick-label-printing/v0.1.0) |
 
 Версия 0.1.1 применена и проверена пользователем в тестовой базе. Получены настоящий `.cfe` и свежая полная выгрузка Конфигуратора. В этой версии удалена лишняя регистрация события формы; код кнопок сохранен. Полнотекстовый поиск восстановлен отдельно средствами базы.
@@ -16,6 +16,10 @@
 Файл установки хранится локально: `dist/ПА_ПоискАналогов_0.1.1.cfe`. Его размер и SHA-256, параметры среды и контрольные суммы исходников записаны в [манифесте версии](docs/releases/article-analogs-0.1.1.json). Бинарные `.cfe` в Git не включаются.
 
 Быстрая печать 0.1.0 проверена пользователем в тестовой базе 12 ноября 2026 года. Получены файл `dist/БПЦ_БыстраяПечать_0.1.0.cfe` (102 619 байт) и 46 файлов выгрузки. [Манифест с SHA-256](https://github.com/schelchkov/1c-ut11-extensions/blob/quick-label-printing/v0.1.0/docs/releases/quick-label-printing-0.1.0.json) и [инструкция первой установки в рабочую базу](https://github.com/schelchkov/1c-ut11-extensions/blob/quick-label-printing/v0.1.0/docs/install/quick-label-printing-production.md) зафиксированы в теге выпуска. **Успешно установлена в рабочую базу 12 ноября 2026 года.** Пользователь подтвердил: все три кнопки работают, макеты и цена подставляются правильно. [Зафиксированный результат установки](https://github.com/schelchkov/1c-ut11-extensions/blob/codex/quick-label-printing/docs/install/quick-label-printing-production.md). Версия и тег сборки 0.1.0 сохранены.
+
+## В разработке
+
+[0.1.2 — второй ряд кнопок Яндекс и Google](docs/install/article-analogs-0.1.2.md): поиск по бренду и артикулу выделенного товара. Подготовлены исходники и пакет обновления для тестовой базы; сборка `.cfe` и приемка еще не выполнены. Проверенная 0.1.1 доступна по тегу выше; текущие исходники этой рабочей ветки уже содержат изменения 0.1.2.
 
 ## Материалы
 
