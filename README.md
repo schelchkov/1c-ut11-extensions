@@ -15,7 +15,7 @@
 
 Файл установки хранится локально: `dist/ПА_ПоискАналогов_0.1.1.cfe`. Его размер и SHA-256, параметры среды и контрольные суммы исходников записаны в [манифесте версии](docs/releases/article-analogs-0.1.1.json). Бинарные `.cfe` в Git не включаются.
 
-Быстрая печать 0.1.0 проверена пользователем в тестовой базе 12 ноября 2026 года. Получены файл `dist/БПЦ_БыстраяПечать_0.1.0.cfe` (102 619 байт) и 46 файлов выгрузки. [Манифест с SHA-256](https://github.com/schelchkov/1c-ut11-extensions/blob/quick-label-printing/v0.1.0/docs/releases/quick-label-printing-0.1.0.json) и [инструкция первой установки в рабочую базу](https://github.com/schelchkov/1c-ut11-extensions/blob/quick-label-printing/v0.1.0/docs/install/quick-label-printing-production.md) зафиксированы в теге выпуска. Фактическая установка в рабочую базу пока не подтверждена.
+Быстрая печать 0.1.0 проверена пользователем в тестовой базе 12 ноября 2026 года. Получены файл `dist/БПЦ_БыстраяПечать_0.1.0.cfe` (102 619 байт) и 46 файлов выгрузки. [Манифест с SHA-256](https://github.com/schelchkov/1c-ut11-extensions/blob/quick-label-printing/v0.1.0/docs/releases/quick-label-printing-0.1.0.json) и [инструкция первой установки в рабочую базу](https://github.com/schelchkov/1c-ut11-extensions/blob/quick-label-printing/v0.1.0/docs/install/quick-label-printing-production.md) зафиксированы в теге выпуска. **Успешно установлена в рабочую базу 12 ноября 2026 года.** Пользователь подтвердил: все три кнопки работают, макеты и цена подставляются правильно. [Зафиксированный результат установки](https://github.com/schelchkov/1c-ut11-extensions/blob/codex/quick-label-printing/docs/install/quick-label-printing-production.md). Версия и тег сборки 0.1.0 сохранены.
 
 ## Материалы
 
