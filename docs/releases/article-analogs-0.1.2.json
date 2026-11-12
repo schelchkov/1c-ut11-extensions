@@ -18,13 +18,13 @@
     "stored_in_git": false
   },
   "validation": {
-    "runtime": "test and production confirmed by user",
+    "runtime": "test and production installation confirmed by user on 2026-11-12, as recorded in main production protocol",
     "runtime_executed_by_agent": false,
-    "xml_parsing": "passed",
-    "extension_identity": "matched original 0.1.0",
-    "orphan_event_bindings": "none",
-    "button_bsl": "matches prepared 0.1.2 after BOM/EOL normalization",
-    "source_files_received_from_configurator": true
+    "xml_parsing": "23 XML files passed",
+    "extension_identity": "UUID preserved from 0.1.1",
+    "candidate_comparison": "two BSL modules and metadata match prepared 0.1.2 after BOM/EOL normalization; only ConfigDumpInfo.xml text differs",
+    "source_files_received_from_configurator": true,
+    "cfe_to_export_correspondence": "user-provided exports; binary not independently decoded"
   },
   "source_files": [
     {
@@ -153,5 +153,10 @@
       "sha256_git_blob_lf": "5a486c500d662dd83e196acf55267d3db9b0cee0d4a6211f7852dd82aee28ceb"
     }
   ],
-  "source_hash_policy": "Export hashes use received file bytes. Git blob hashes use LF line endings as required by .gitattributes; UTF-8 BOM is preserved."
+  "source_hash_policy": "Export hashes use received file bytes. Git blob hashes use LF line endings as required by .gitattributes; UTF-8 BOM is preserved.",
+  "production": {
+    "installation_completed": true,
+    "confirmation_source": "user confirmation recorded in docs/install/article-analogs-production.md",
+    "date": "2026-11-12"
+  }
 }
