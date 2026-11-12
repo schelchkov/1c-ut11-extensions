@@ -160,7 +160,11 @@ def check(reference, project):
                      'Справочник.ШаблоныЭтикетокИЦенников.ФормаВыбора']:
         require(fragment in print_module, "Missing native printing contract: " + fragment)
 
-    source_paths = sorted((project / "src/quick-label-printing").rglob("*.bsl"))
+    # Designer now contains a second, received copy of the same five modules.
+    # This contract check targets the original templates; the export has its own audit.
+    source_root = project / "src/quick-label-printing"
+    source_paths = sorted(path for folder in ("forms", "modules")
+                          for path in (source_root / folder).glob("*.bsl"))
     require(len(source_paths) == 5, "Expected five source modules")
     for path in source_paths:
         source = path.read_text(encoding="utf-8-sig")
