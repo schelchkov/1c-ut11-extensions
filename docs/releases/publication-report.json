@@ -1,0 +1,84 @@
+{
+  "repository": "schelchkov/1c-ut11-extensions",
+  "date": "2026-11-12",
+  "releases": [
+    {
+      "tag": "article-analogs/v0.1.1",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs/v0.1.1",
+      "release_id": 442504406,
+      "draft": false,
+      "cfe_download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/article-analogs/v0.1.1/pa-article-analogs-0.1.1.cfe",
+      "cfe_sha256": "844b8e1a9880afe1f8f60e886c863199903659500d6ac3340fd57a36ca8872c8",
+      "downloaded_assets_verified": true,
+      "assets": [
+        {
+          "name": "article-analogs-0.1.1.json",
+          "size": 8229,
+          "digest": "sha256:b198fd4eb3d3b34208a1682c39b44c0d64c590bcb6a0bfa31b9cf30e18ad652a"
+        },
+        {
+          "name": "pa-article-analogs-0.1.1.cfe",
+          "size": 53096,
+          "digest": "sha256:844b8e1a9880afe1f8f60e886c863199903659500d6ac3340fd57a36ca8872c8"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 188,
+          "digest": "sha256:e926d5b7400a0fc5f43fdbd53b36b0ca08b778d281948facfcc1ee255f4809f8"
+        }
+      ]
+    },
+    {
+      "tag": "quick-label-printing/v0.1.0",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/quick-label-printing/v0.1.0",
+      "release_id": 442504461,
+      "draft": false,
+      "cfe_download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/quick-label-printing/v0.1.0/bpc-quick-label-printing-0.1.0.cfe",
+      "cfe_sha256": "6440e0ebe8b97938c1f48b4f47217dba9096f86a030d17c5e2bdb1985ecb8432",
+      "downloaded_assets_verified": true,
+      "assets": [
+        {
+          "name": "bpc-quick-label-printing-0.1.0.cfe",
+          "size": 102619,
+          "digest": "sha256:6440e0ebe8b97938c1f48b4f47217dba9096f86a030d17c5e2bdb1985ecb8432"
+        },
+        {
+          "name": "quick-label-printing-0.1.0.json",
+          "size": 15218,
+          "digest": "sha256:d5248be2cf0969bbb5ab008b4b73aace340d516de7748c24c24a9e5e425daae7"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 199,
+          "digest": "sha256:691a8cdb97e68c02e65c059195245c2e12c506992412ace13cc6266aeb69b375"
+        }
+      ]
+    },
+    {
+      "tag": "article-analogs/v0.1.2",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs/v0.1.2",
+      "release_id": 442504533,
+      "draft": false,
+      "cfe_download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/article-analogs/v0.1.2/pa-article-analogs-0.1.2.cfe",
+      "cfe_sha256": "e3da5a1e750aba9c64d954a57068c922d9ccee147f54f1257474b0013c38205a",
+      "downloaded_assets_verified": true,
+      "assets": [
+        {
+          "name": "article-analogs-0.1.2.json",
+          "size": 8655,
+          "digest": "sha256:f1cbc4d5f22a167a74129067ed7dc0f448d791453149a0ea8c376697a9fa49f8"
+        },
+        {
+          "name": "pa-article-analogs-0.1.2.cfe",
+          "size": 53463,
+          "digest": "sha256:e3da5a1e750aba9c64d954a57068c922d9ccee147f54f1257474b0013c38205a"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 188,
+          "digest": "sha256:dd347f17c6b9908c4795d4a9ccb23af19a6fbb9ed1f47325a1efb54c7437916e"
+        }
+      ]
+    }
+  ]
+}

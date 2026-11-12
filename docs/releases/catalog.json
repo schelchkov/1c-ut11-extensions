@@ -4,32 +4,41 @@
     {
       "tag": "article-analogs/v0.1.1",
       "title": "Поиск аналогов по артикулу — 0.1.1",
-      "notes_file": "docs/releases/notes/article-analogs-0.1.1.md",
+      "notes_file": "docs/releases/github-article-analogs-0.1.1.md",
       "cfe_path": "dist/ПА_ПоискАналогов_0.1.1.cfe",
-      "checksum_file": "dist/releases/article-analogs-0.1.1/SHA256SUMS.txt",
+      "checksum_file": "dist/releases/article-analogs-0.1.1/SHA256SUMS",
       "sha256": "844b8e1a9880afe1f8f60e886c863199903659500d6ac3340fd57a36ca8872c8",
       "size_bytes": 53096,
-      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs/v0.1.1"
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs/v0.1.1",
+      "asset_name": "pa-article-analogs-0.1.1.cfe",
+      "checksum_asset_name": "SHA256SUMS",
+      "manifest_file": "docs/releases/article-analogs-0.1.1.json"
     },
     {
       "tag": "quick-label-printing/v0.1.0",
       "title": "Быстрая печать ценников и этикеток — 0.1.0",
-      "notes_file": "docs/releases/notes/quick-label-printing-0.1.0.md",
+      "notes_file": "docs/releases/github-quick-label-printing-0.1.0.md",
       "cfe_path": "dist/БПЦ_БыстраяПечать_0.1.0.cfe",
-      "checksum_file": "dist/releases/quick-label-printing-0.1.0/SHA256SUMS.txt",
+      "checksum_file": "dist/releases/quick-label-printing-0.1.0/SHA256SUMS",
       "sha256": "6440e0ebe8b97938c1f48b4f47217dba9096f86a030d17c5e2bdb1985ecb8432",
       "size_bytes": 102619,
-      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/quick-label-printing/v0.1.0"
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/quick-label-printing/v0.1.0",
+      "asset_name": "bpc-quick-label-printing-0.1.0.cfe",
+      "checksum_asset_name": "SHA256SUMS",
+      "manifest_file": "docs/releases/quick-label-printing-0.1.0.json"
     },
     {
       "tag": "article-analogs/v0.1.2",
       "title": "Поиск аналогов по артикулу — 0.1.2",
-      "notes_file": "docs/releases/notes/article-analogs-0.1.2.md",
+      "notes_file": "docs/releases/github-article-analogs-0.1.2.md",
       "cfe_path": "dist/ПА_ПоискАналогов_0.1.2.cfe",
-      "checksum_file": "dist/releases/article-analogs-0.1.2/SHA256SUMS.txt",
+      "checksum_file": "dist/releases/article-analogs-0.1.2/SHA256SUMS",
       "sha256": "e3da5a1e750aba9c64d954a57068c922d9ccee147f54f1257474b0013c38205a",
       "size_bytes": 53463,
-      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs/v0.1.2"
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs/v0.1.2",
+      "asset_name": "pa-article-analogs-0.1.2.cfe",
+      "checksum_asset_name": "SHA256SUMS",
+      "manifest_file": "docs/releases/article-analogs-0.1.2.json"
     }
   ]
 }
