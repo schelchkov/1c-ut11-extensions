@@ -34,7 +34,15 @@
   "production": {
     "fresh_backup": "confirmed by user on 2026-11-12",
     "installation_kind": "first installation; extension absent per user",
-    "installation_completed": false
+    "installation_completed": true,
+    "installation_date": "2026-11-12",
+    "confirmation_source": "user message in project chat",
+    "confirmed_results": [
+      "All three buttons work in the production database",
+      "Templates are populated correctly",
+      "The price is populated correctly"
+    ],
+    "installation_and_runtime_executed_by_agent": false
   },
   "source_files": [
     {
