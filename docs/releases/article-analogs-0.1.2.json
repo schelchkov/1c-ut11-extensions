@@ -22,7 +22,7 @@
     "runtime_executed_by_agent": false,
     "xml_parsing": "23 XML files passed",
     "extension_identity": "UUID preserved from 0.1.1",
-    "candidate_comparison": "two BSL modules and metadata match prepared 0.1.2; only ConfigDumpInfo.xml differs",
+    "candidate_comparison": "two BSL modules and metadata match prepared 0.1.2 after BOM/EOL normalization; only ConfigDumpInfo.xml text differs",
     "source_files_received_from_configurator": true,
     "cfe_to_export_correspondence": "user-provided exports; binary not independently decoded"
   },
