@@ -1,0 +1,46 @@
+{
+  "extension": "БПЦ_БыстраяПечать",
+  "version": "0.1.0",
+  "uuid": "6ae68a70-bf9d-433b-822d-3e7e3999ce8d",
+  "files": 46,
+  "xml_files_parsed": 41,
+  "bsl_modules": 5,
+  "borrowed_uuid_mappings": 33,
+  "own_root_objects": [
+    "CommonModule.БПЦ_БыстраяПечатьВызовСервера",
+    "CommonModule.БПЦ_БыстраяПечатьКлиент",
+    "Configuration.БПЦ_БыстраяПечать",
+    "Role.БПЦ_ОсновнаяРоль"
+  ],
+  "forms_checked_for_orphan_events": 3,
+  "orphan_event_bindings": [],
+  "module_properties": "passed",
+  "candidate_comparison": [
+    {
+      "path": "CommonModules/БПЦ_БыстраяПечатьКлиент/Ext/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    },
+    {
+      "path": "CommonModules/БПЦ_БыстраяПечатьВызовСервера/Ext/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    },
+    {
+      "path": "Documents/ЧекККМ/Forms/ФормаДокументаРМК/Ext/Form/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    },
+    {
+      "path": "DataProcessors/ПечатьЭтикетокИЦенников/Forms/ФормаТовары/Ext/Form/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    }
+  ],
+  "cfe": {
+    "size_bytes": 102619,
+    "sha256": "6440e0ebe8b97938c1f48b4f47217dba9096f86a030d17c5e2bdb1985ecb8432",
+    "content_decoded": false
+  },
+  "scope": "Static export audit only; platform syntax/applicability/runtime were not run by the agent. CFE-to-export correspondence relies on the user's export, not independent binary decoding."
+}
