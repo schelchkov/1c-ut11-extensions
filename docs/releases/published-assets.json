@@ -1,7 +1,7 @@
 {
   "repository": "schelchkov/1c-ut11-extensions",
-  "verified_on": "2026-11-12",
-  "verification": "All 9 GitHub assets are uploaded and match locally verified SHA-256 and sizes; releases are published, not drafts or prereleases.",
+  "verified_on": "2026-11-13",
+  "verification": "All 12 assets of four published releases were downloaded and verified against local SHA-256/size records (the first 9 on 2026-11-12, fragment-search assets on 2026-11-13). Existing asset digests were rechecked unchanged; no drafts or prereleases remain.",
   "releases": [
     {
       "tag": "article-analogs/v0.1.1",
@@ -75,6 +75,31 @@
           "size_bytes": 188,
           "sha256": "dd347f17c6b9908c4795d4a9ccb23af19a6fbb9ed1f47325a1efb54c7437916e",
           "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/article-analogs/v0.1.2/SHA256SUMS"
+        }
+      ]
+    },
+    {
+      "tag": "fragment-search/v0.1.0",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search/v0.1.0",
+      "published_at": "2026-11-13T11:09:16Z",
+      "assets": [
+        {
+          "name": "fragment-search-0.1.0.json",
+          "size_bytes": 9803,
+          "sha256": "a9dbfc68cefc0d0a1f82bb6be770831bd196e65aac8311a6300c4e92f91689c9",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.0/fragment-search-0.1.0.json"
+        },
+        {
+          "name": "pf-fragment-search-0.1.0.cfe",
+          "size_bytes": 60775,
+          "sha256": "369a8e8aea100996bcbf13aa00edd4979912d168c376a405e73abf73eee11cfd",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.0/pf-fragment-search-0.1.0.cfe"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size_bytes": 188,
+          "sha256": "c2d426f79118a921f4126a50775b18ff44e1f980dc9a80041098faecea4be469",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.0/SHA256SUMS"
         }
       ]
     }

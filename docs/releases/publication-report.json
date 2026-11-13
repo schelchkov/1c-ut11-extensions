@@ -1,6 +1,6 @@
 {
   "repository": "schelchkov/1c-ut11-extensions",
-  "date": "2026-11-12",
+  "date": "2026-11-13",
   "releases": [
     {
       "tag": "article-analogs/v0.1.1",
@@ -77,6 +77,34 @@
           "name": "SHA256SUMS",
           "size": 188,
           "digest": "sha256:dd347f17c6b9908c4795d4a9ccb23af19a6fbb9ed1f47325a1efb54c7437916e"
+        }
+      ]
+    },
+    {
+      "tag": "fragment-search/v0.1.0",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search/v0.1.0",
+      "release_id": 444130154,
+      "draft": false,
+      "cfe_download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.0/pf-fragment-search-0.1.0.cfe",
+      "cfe_sha256": "369a8e8aea100996bcbf13aa00edd4979912d168c376a405e73abf73eee11cfd",
+      "downloaded_assets_verified": true,
+      "published_at": "2026-11-13T11:09:16Z",
+      "source_commit": "0a037d3fa66aa0cf5916ca1b602e84d2c70b2ed2",
+      "assets": [
+        {
+          "name": "fragment-search-0.1.0.json",
+          "size": 9803,
+          "digest": "sha256:a9dbfc68cefc0d0a1f82bb6be770831bd196e65aac8311a6300c4e92f91689c9"
+        },
+        {
+          "name": "pf-fragment-search-0.1.0.cfe",
+          "size": 60775,
+          "digest": "sha256:369a8e8aea100996bcbf13aa00edd4979912d168c376a405e73abf73eee11cfd"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 188,
+          "digest": "sha256:c2d426f79118a921f4126a50775b18ff44e1f980dc9a80041098faecea4be469"
         }
       ]
     }
