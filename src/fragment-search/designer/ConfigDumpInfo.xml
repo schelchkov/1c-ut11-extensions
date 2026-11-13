@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<ConfigDumpInfo xmlns="http://v8.1c.ru/8.3/xcf/dumpinfo" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" format="Hierarchical" version="2.15">
+	<ConfigVersions>
+		<Metadata name="Catalog.Номенклатура" id="79423b73-aa98-43c0-a8d8-b60c3dfc583e" configVersion="eeeeab48add6a4c52a4caa433c46e8d5ba501cd4"/>
+		<Metadata name="Catalog.РабочиеМеста" id="e03e846d-3855-4dad-b3a0-03facae2904d" configVersion="dd7b8899963236cc72d5f0e00bec9f4632c131ab"/>
+		<Metadata name="CommonModule.МенеджерОборудованияВызовСервера" id="d691fc6b-c9b3-4f74-9b44-6a0aa45e5b33" configVersion="9668201f40c614236a7d6679cbf1d76c6b801b94"/>
+		<Metadata name="CommonModule.ПФ_НастройкиРабочегоМестаСервер" id="8057d39f-1418-46f5-a43b-e4c74652ce9c" configVersion="78cb2bdbfb6a890871c713ec6fcb62c57cc78438"/>
+		<Metadata name="CommonModule.ПФ_НастройкиРабочегоМестаСервер.Module" id="8057d39f-1418-46f5-a43b-e4c74652ce9c.0" configVersion="f65c44684728d6376c220d8e0ae72096715a2969"/>
+		<Metadata name="CommonModule.ПодборТоваровСервер" id="a28d2362-87e5-4eef-8aef-19d54bbd8b55" configVersion="b6186ff87bd93db72dde49162e38f0b03a241e76"/>
+		<Metadata name="CommonModule.ПодборТоваровСервер.Module" id="a28d2362-87e5-4eef-8aef-19d54bbd8b55.0" configVersion="b9924f27a25fbf7c1ff740fc12439e50a317a9a0"/>
+		<Metadata name="CommonPicture.Набор" id="3c73aba7-8c02-4120-ad4d-b9754fa683d8" configVersion="1653d88d4cde589cd3ce6f5a0058e67545d7d890"/>
+		<Metadata name="CommonPicture.Наборы" id="404cb391-2920-4c53-bbe2-544ba18cd5f4" configVersion="7da9b52d0f98d9ed166538a0701b4b04529cf172"/>
+		<Metadata name="CommonPicture.Номенклатура" id="d6e95b42-d75b-4e17-8af7-0ed7041d5eda" configVersion="3148958c8fdbd8ac490ed7c446cc8528c5f4bb95"/>
+		<Metadata name="CommonPicture.НоменклатураПродаваемаяСовместно" id="95398606-f378-42a8-a8bf-1c7523a9fed1" configVersion="b3ba2db2841b05a4334d6b109711f85a4eb5d768"/>
+		<Metadata name="CommonPicture.ПрочиеПользовательскиеНастройки" id="b6554c3e-d93b-4bf8-83ff-22f55258ecd8" configVersion="2e71d36ebe3450dd2e142423170491e74e7c59e3"/>
+		<Metadata name="CommonPicture.СостояниеНоменклатурыПродаваемойСовместно" id="f61ebcb8-3896-4795-8ee3-70d2f062b7f3" configVersion="aaa1646b1b6db62897e6fa9ae9d03004bcbed688"/>
+		<Metadata name="CommonPicture.ФильтрПоСвойствам" id="b20a5793-c927-46cb-8b9a-218403794508" configVersion="74af37104b3a7f8e635bd706afe4e3cd3d47fe99"/>
+		<Metadata name="Configuration.ПФ_ПоискПоФрагментам" id="6b3a7ed9-1084-4c9f-8dcc-bc6cf286b55a" configVersion="3173cb929c63e81066af95570c017bc3935dd02e"/>
+		<Metadata name="DataProcessor.ПодборТоваровВДокументПродажи" id="dacec189-9830-4d10-999b-155f01243fe1" configVersion="64ac3caeebad761802c4457e1cb4aa8cd3f9175f"/>
+		<Metadata name="DataProcessor.ПодборТоваровВДокументПродажи.Form.Форма" id="3c6bd46a-5def-404b-b77b-4390708aaeac" configVersion="5ce2c5bae738c13139ac099fe9e53863a5822fae"/>
+		<Metadata name="DataProcessor.ПодборТоваровВДокументПродажи.Form.Форма.Form" id="3c6bd46a-5def-404b-b77b-4390708aaeac.0" configVersion="7b2325347b358b0924eb42d18b5708145c0295d2"/>
+		<Metadata name="Document.ЧекККМ" id="c8c02c58-49f2-4009-be4c-2b8fff0f15ca" configVersion="2a1fc09f148b5eebc1c0e1963eafa4a8e5e72b30"/>
+		<Metadata name="Enum.СпособыФормированияСегментов" id="a546cf48-f7d4-4aa9-80c1-8dbec207190f" configVersion="773e667881bed71200a7e095436565d1596445f3">
+			<Metadata name="Enum.СпособыФормированияСегментов.EnumValue.ФормироватьВручную" id="6cf8cec4-2b0f-4c20-8265-a0e3a0ebcd63"/>
+			<Metadata name="Enum.СпособыФормированияСегментов.EnumValue.ПериодическиОбновлять" id="de7ded72-cdc1-44ba-abda-2620f707019c"/>
+		</Metadata>
+		<Metadata name="Enum.СтатусыДействияВидовЦен" id="223f7fca-0dd7-46bd-bfa0-ccac77b2f2ea" configVersion="785371a98bf951836ba869d273fcaf0d2107889b">
+			<Metadata name="Enum.СтатусыДействияВидовЦен.EnumValue.Действует" id="0a61dc5a-c6a0-4482-b046-2aa136f4da4c"/>
+		</Metadata>
+		<Metadata name="InformationRegister.ПФ_НастройкиРабочихМест" id="bfb71719-ba54-4b96-ad8a-c5c4bf67546b" configVersion="25e0a1f8ee66da6214309f33b382c16eaaeac068">
+			<Metadata name="InformationRegister.ПФ_НастройкиРабочихМест.Dimension.РабочееМесто" id="23b7ddaa-a00a-4328-90a8-27295855b1ab"/>
+			<Metadata name="InformationRegister.ПФ_НастройкиРабочихМест.Resource.ПоискПоФрагментам" id="9687d1b1-a6c6-44ab-9f9e-d3a325c4fea7"/>
+		</Metadata>
+		<Metadata name="Language.Русский" id="47ae344c-e473-4f67-8f78-080e4222a54b" configVersion="5bd21fb348f1d994ad3479277d59591ddf8830e5"/>
+		<Metadata name="Role.ПФ_ОсновнаяРоль" id="13f0ce89-d212-47b0-af7c-6d88ed3bcfe2" configVersion="09177b15d036dce7f1d02e098578d8b7c065dd5c"/>
+		<Metadata name="StyleItem.ПоясняющийТекст" id="61624703-9415-4a80-84cb-f80200fe329e" configVersion="8d6ab85ff62c7c946c6a04a2e1e222f5317a0fff"/>
+	</ConfigVersions>
+</ConfigDumpInfo>

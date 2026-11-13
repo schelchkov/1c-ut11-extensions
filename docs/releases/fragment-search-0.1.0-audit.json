@@ -1,0 +1,45 @@
+{
+  "extension": "ПФ_ПоискПоФрагментам",
+  "version": "0.1.0",
+  "uuid": "6b3a7ed9-1084-4c9f-8dcc-bc6cf286b55a",
+  "files": 27,
+  "xml_files_parsed": 24,
+  "bsl_modules": 3,
+  "borrowed_uuid_mappings": 18,
+  "own_root_objects": [
+    "CommonModule.ПФ_НастройкиРабочегоМестаСервер",
+    "Configuration.ПФ_ПоискПоФрагментам",
+    "InformationRegister.ПФ_НастройкиРабочихМест",
+    "Role.ПФ_ОсновнаяРоль"
+  ],
+  "module_properties": "passed",
+  "register_structure": "passed",
+  "forms_checked_for_orphan_events": 1,
+  "orphan_event_bindings": [],
+  "candidate_comparison": [
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    },
+    {
+      "path": "CommonModules/ПодборТоваровСервер/Ext/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    },
+    {
+      "path": "CommonModules/ПФ_НастройкиРабочегоМестаСервер/Ext/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    }
+  ],
+  "default_roles": [
+    "Role.ПФ_ОсновнаяРоль"
+  ],
+  "role_rights_files": [],
+  "role_rights_scope": "Default role metadata present; no separate Rights.xml in received export. Effective cashier permissions are not established by this static audit.",
+  "original_snapshot_comparison": "same file set and contents; Git CRLF-to-LF normalization permitted",
+  "cfe": {
+    "size_bytes": 60775,
+    "sha256": "369a8e8aea100996bcbf13aa00edd4979912d168c376a405e73abf73eee11cfd",
+    "content_decoded": false
+  },
+  "scope": "Static export audit only; platform syntax/applicability/runtime and performance were not run by the agent. CFE-to-export correspondence relies on the user's matching exports, not independent binary decoding."
+}

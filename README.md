@@ -10,6 +10,7 @@
 | --- | --- | --- | --- |
 | **Поиск аналогов по артикулу** (`ПА_ПоискАналогов`) | **0.1.2** | Четыре кнопки в два ряда в подборе товаров РМК: ROSSKO, Яндекс и Google ищут по бренду и артикулу; Автотранзит — по артикулу с аналогами. | **[Скачать .cfe](https://github.com/schelchkov/1c-ut11-extensions/releases/download/article-analogs/v0.1.2/pa-article-analogs-0.1.2.cfe)** · [Release](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs%2Fv0.1.2) · [Исходники](src/article-analogs/designer/) |
 | **Быстрая печать ценников и этикеток** (`БПЦ_БыстраяПечать`) | **0.1.0** | Этикетка выделенной строки РМК; ценник и этикетка из подбора в чек ККМ. Одна позиция, количество 1, цена из подбора, персональные макеты, ручная печать. | **[Скачать .cfe](https://github.com/schelchkov/1c-ut11-extensions/releases/download/quick-label-printing/v0.1.0/bpc-quick-label-printing-0.1.0.cfe)** · [Release](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/quick-label-printing%2Fv0.1.0) · [Исходники](src/quick-label-printing/designer/) |
+| **Поиск по фрагментам в РМК** (`ПФ_ПоискПоФрагментам`) | **0.1.0** | Все фрагменты внутри названия, в любом порядке и без учета регистра. Переключатель изначально включён, состояние общее для рабочего места РМК. | **[Скачать .cfe](https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.0/pf-fragment-search-0.1.0.cfe)** · [Release](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search%2Fv0.1.0) · [Исходники](src/fragment-search/designer/) |
 
 Поиск аналогов 0.1.2 **успешно установлен в рабочую базу 12 ноября 2026 года**. Пользователь подтвердил работу всех четырёх кнопок; ранее подтвердил проверку на тестовой базе. Подписи второго ряда: «Найти в Яндекс >>>» и «Найти в Google >>>». [Результат установки](docs/install/article-analogs-production.md). Код при фиксации результата не менялся.
 
@@ -17,11 +18,14 @@
 
 Быстрая печать 0.1.0 **успешно установлена в рабочую базу 12 ноября 2026 года**. Пользователь подтвердил: все три кнопки работают, макеты и цена подставляются правильно. [Результат установки](docs/install/quick-label-printing-production.md). Получены `.cfe` и 46 файлов выгрузки; [манифест](docs/releases/quick-label-printing-0.1.0.json) закрепляет файл размером 102 619 байт. Версия, бинарный файл и тег выпуска сохранены.
 
+Поиск по фрагментам 0.1.0 **успешно проверен пользователем на тестовой базе 13 ноября 2026 года**. Получены настоящий `.cfe` (60 775 байт) и 27 файлов выгрузки; агент сверил код, структуру регистра, UUID заимствований и контрольные суммы. [Манифест](docs/releases/fragment-search-0.1.0.json), [описание проверок](docs/releases/fragment-search-0.1.0.md), [подключение и возврат](docs/install/fragment-search-production.md). Численные замеры скорости не предоставлены; установка в рабочую базу не подтверждена.
+
 ## Материалы
 
 - [Инструкции проекта](AGENTS.md).
 - [Подтвержденные условия и открытые вопросы](docs/project-context.md).
 - [Требования: поиск аналогов](docs/extensions/article-analogs.md).
+- [Требования: поиск по фрагментам](docs/extensions/fragment-search.md).
 - [Сценарии проверки](docs/testing/article-analogs.md).
 - [Сборка и подключение](docs/install/article-analogs.md).
 - [Исследование выгрузки](docs/research/article-analogs.md).
