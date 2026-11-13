@@ -8,6 +8,7 @@
   "candidate_version": "0.1.2",
   "changed_designer_files": [
     "CommonModules/ПодборТоваровСервер/Ext/Module.bsl",
+    "ConfigDumpInfo.xml",
     "Configuration.xml",
     "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl",
     "Roles/ПФ_ОсновнаяРоль/Ext/Rights.xml"
@@ -19,8 +20,16 @@
       "Read",
       "Update"
     ],
+    "configuration_permissions": {
+      "MainWindowModeNormal": "true",
+      "MainWindowModeWorkplace": "true",
+      "MainWindowModeEmbeddedWorkplace": "true",
+      "MainWindowModeFullscreenWorkplace": "true",
+      "MainWindowModeKiosk": "true",
+      "AnalyticsSystemClient": "true"
+    },
     "set_for_new_objects": false,
-    "sha256": "48cc7dbf03c8218fc9059c0ca3756967811914ae39e9db2d1ef6efcf43f56742",
+    "sha256": "8b04d26c94f55965028a5612be0e785dca884d48b9d721daf5323f7899cd4d06",
     "scope": "Static explicit-rights policy only; actual user assignment and 1C runtime not verified"
   },
   "hooks": [
@@ -94,6 +103,7 @@
     "Documents/ЧекККМ.xml": "c35294952ec08b1f130233296c6d01342e45b794147f3a651b68721eb187e4f7",
     "Documents/ЧекККМ/Forms/ФормаДокументаРМК.xml": "64dba04313df41733c21b9aa7226b0b4f85a986d4f3bc2c23e758674fc978553",
     "Documents/ЧекККМ/Forms/ФормаДокументаРМК/Ext/Form/Module.bsl": "34c6a97bb89c2d845b625e31766bd3d801fb2e5fb59b947c98a85cd9c4d1ba98",
-    "CommonModules/МенеджерОборудованияВызовСервера/Ext/Module.bsl": "5051fa759a629d83dbf9865bc72ae704ec9afef2c8abe5bc57408ffaf8ac912d"
+    "CommonModules/МенеджерОборудованияВызовСервера/Ext/Module.bsl": "5051fa759a629d83dbf9865bc72ae704ec9afef2c8abe5bc57408ffaf8ac912d",
+    "Roles/ОтчетыКассираККМ/Ext/Rights.xml": "ac576aeec625989f03f24ec1217b183c9a082b817c0f85e33a5fba3d609a61b6"
   }
 }

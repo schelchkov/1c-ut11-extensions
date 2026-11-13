@@ -1,0 +1,66 @@
+{
+  "extension": "ПФ_ПоискПоФрагментам",
+  "version": "0.1.2",
+  "uuid": "6b3a7ed9-1084-4c9f-8dcc-bc6cf286b55a",
+  "files": 28,
+  "xml_files_parsed": 25,
+  "bsl_modules": 3,
+  "borrowed_uuid_mappings": 18,
+  "own_root_objects": [
+    "CommonModule.ПФ_НастройкиРабочегоМестаСервер",
+    "Configuration.ПФ_ПоискПоФрагментам",
+    "InformationRegister.ПФ_НастройкиРабочихМест",
+    "Role.ПФ_ОсновнаяРоль"
+  ],
+  "module_properties": "passed",
+  "register_structure": "passed",
+  "forms_checked_for_orphan_events": 1,
+  "orphan_event_bindings": [],
+  "candidate_comparison": [
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    },
+    {
+      "path": "CommonModules/ПодборТоваровСервер/Ext/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    },
+    {
+      "path": "CommonModules/ПФ_НастройкиРабочегоМестаСервер/Ext/Module.bsl",
+      "result": "same code; first-comment indentation and BOM/EOL ignored"
+    }
+  ],
+  "default_roles": [
+    "Role.ПФ_ОсновнаяРоль"
+  ],
+  "role_rights_files": [
+    "Roles/ПФ_ОсновнаяРоль/Ext/Rights.xml"
+  ],
+  "explicit_settings_rights": {
+    "role": "ПФ_ОсновнаяРоль",
+    "object": "InformationRegister.ПФ_НастройкиРабочихМест",
+    "permissions": [
+      "Read",
+      "Update"
+    ],
+    "configuration_permissions": {
+      "MainWindowModeNormal": "true",
+      "MainWindowModeWorkplace": "true",
+      "MainWindowModeEmbeddedWorkplace": "true",
+      "MainWindowModeFullscreenWorkplace": "true",
+      "MainWindowModeKiosk": "true",
+      "AnalyticsSystemClient": "true"
+    },
+    "set_for_new_objects": false,
+    "sha256": "8b04d26c94f55965028a5612be0e785dca884d48b9d721daf5323f7899cd4d06",
+    "scope": "Static explicit-rights policy only; actual user assignment and 1C runtime not verified"
+  },
+  "role_rights_scope": "Static role metadata and explicit rights where present; actual user assignment and effective permissions need runtime verification.",
+  "original_snapshot_comparison": "same file set and contents; Git CRLF-to-LF normalization permitted",
+  "cfe": {
+    "size_bytes": 57605,
+    "sha256": "6b853e89a9cb7a2db6f83eb59dc1618ffadbee6d09899a04aa61588c06931538",
+    "content_decoded": false
+  },
+  "scope": "Static export audit only; platform syntax/applicability/runtime and performance were not run by the agent. CFE-to-export correspondence relies on the user's matching exports, not independent binary decoding."
+}

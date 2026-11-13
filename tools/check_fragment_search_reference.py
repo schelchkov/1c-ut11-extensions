@@ -10,7 +10,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 from check_quick_label_printing_reference import check_blocks, require
-from check_fragment_search_rights import RIGHTS_PATH, validate_settings_rights
+from check_fragment_search_rights import CONFIGURATION_RIGHTS, RIGHTS_PATH, validate_settings_rights
 
 
 MD = {"m": "http://v8.1c.ru/8.3/MDClasses"}
@@ -103,6 +103,15 @@ def check(reference, project):
     version = extension_config.findtext("m:Properties/m:Version", namespaces=MD)
     require(version in {"0.1.0", "0.1.1", "0.1.2"}, "Recheck this version's contracts")
     explicit_rights = validate_settings_rights(root / "designer") if version == "0.1.2" else None
+    if explicit_rights and explicit_rights["configuration_permissions"]:
+        native_rights = ET.fromstring(read("Roles/ОтчетыКассираККМ/Ext/Rights.xml"))
+        rights_ns = {"r": "http://v8.1c.ru/8.2/roles"}
+        native_configuration = next(obj for obj in native_rights.findall("r:object", rights_ns)
+                                    if obj.findtext("r:name", namespaces=rights_ns) == "Configuration.УправлениеТорговлей")
+        native_grants = {right.findtext("r:name", namespaces=rights_ns): right.findtext("r:value", namespaces=rights_ns)
+                         for right in native_configuration.findall("r:right", rights_ns)}
+        require(all(native_grants.get(name) == "true" for name in CONFIGURATION_RIGHTS),
+                "Recheck exported client/window permissions against target UT roles")
     if version in {"0.1.1", "0.1.2"}:
         method(base_server, "ФорматироватьСтрокуПоиска")
         require('Области = ПродолжитьВызов(Форма, ПараметрыПоиска);' in source,
@@ -155,6 +164,8 @@ def check(reference, project):
         expected_changes = {"Configuration.xml", SERVER, PICKER + "/Module.bsl"}
         if version == "0.1.2":
             expected_changes.add(RIGHTS_PATH)
+        if "ConfigDumpInfo.xml" in changed_files:
+            expected_changes.add("ConfigDumpInfo.xml")
         require(set(changed_files) == expected_changes,
                 "Unexpected Designer changes: " + str(changed_files))
         config_bytes = files["Configuration.xml"].read_bytes().replace(b"\r\n", b"\n")
