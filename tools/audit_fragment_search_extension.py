@@ -33,7 +33,7 @@ def inventory(directory):
     return result
 
 
-def audit(directory, reference, candidate, original, cfe):
+def audit(directory, reference, candidate, original, cfe, expected_version="0.1.0"):
     files = inventory(directory)
     received = inventory(original)
     require(files and files.keys() == received.keys(), "Saved export file list differs from original")
@@ -67,7 +67,7 @@ def audit(directory, reference, candidate, original, cfe):
     require(set(own) == {"Configuration.ПФ_ПоискПоФрагментам", "CommonModule.ПФ_НастройкиРабочегоМестаСервер",
                          "InformationRegister.ПФ_НастройкиРабочихМест", "Role.ПФ_ОсновнаяРоль"}, "Unexpected own objects")
     props = metadata["Configuration.xml"].find("m:Properties", NS)
-    for key, value in {"Name": "ПФ_ПоискПоФрагментам", "Version": "0.1.0", "NamePrefix": "ПФ_",
+    for key, value in {"Name": "ПФ_ПоискПоФрагментам", "Version": expected_version, "NamePrefix": "ПФ_",
                        "ConfigurationExtensionPurpose": "Customization",
                        "ConfigurationExtensionCompatibilityMode": "Version8_3_17"}.items():
         require(props.findtext("m:" + key, namespaces=NS) == value, "Wrong extension property: " + key)
@@ -110,7 +110,7 @@ def audit(directory, reference, candidate, original, cfe):
     binary = cfe.read_bytes()
     require(len(binary) > 16 and binary[:4] == bytes.fromhex("ffffff7f"), "Unexpected CFE container header")
     rights = sorted(k for k in files if k.endswith("/Rights.xml"))
-    return {"extension": "ПФ_ПоискПоФрагментам", "version": "0.1.0",
+    return {"extension": "ПФ_ПоискПоФрагментам", "version": expected_version,
             "uuid": metadata["Configuration.xml"].get("uuid"), "files": len(files),
             "xml_files_parsed": xml_count, "bsl_modules": len(MODULES), "borrowed_uuid_mappings": borrowed,
             "own_root_objects": sorted(own), "module_properties": "passed", "register_structure": "passed",
@@ -125,15 +125,18 @@ def audit(directory, reference, candidate, original, cfe):
 if __name__ == "__main__":
     project = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", choices=("0.1.0", "0.1.1"), default="0.1.0")
     parser.add_argument("--directory", type=Path, default=project / "src/fragment-search/designer")
     parser.add_argument("--reference", type=Path, default=project / "reference/ut-11.5.12.64/Configuration_reference")
     parser.add_argument("--candidate", type=Path, default=project / "src/fragment-search")
-    parser.add_argument("--original", type=Path, default=project / "reference/fragment-search/0.1.0/designer")
-    parser.add_argument("--cfe", type=Path, default=project / "dist/ПФ_ПоискПоФрагментам_0.1.0.cfe")
+    parser.add_argument("--original", type=Path)
+    parser.add_argument("--cfe", type=Path)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     try:
-        report = json.dumps(audit(args.directory, args.reference, args.candidate, args.original, args.cfe), ensure_ascii=False, indent=2) + "\n"
+        original = args.original or project / "reference/fragment-search" / args.version / "designer"
+        cfe = args.cfe or project / "dist" / ("ПФ_ПоискПоФрагментам_" + args.version + ".cfe")
+        report = json.dumps(audit(args.directory, args.reference, args.candidate, original, cfe, args.version), ensure_ascii=False, indent=2) + "\n"
         if args.report:
             args.report.write_text(report, encoding="utf-8")
         print(report, end="")

@@ -1,0 +1,87 @@
+{
+  "status": "passed",
+  "scope": "Static source contracts and BSL structure only; NOT platform syntax, applicability, query execution or performance.",
+  "ut_version": "11.5.12.64",
+  "compatibility": "8.3.17",
+  "platform_target_not_executed": "8.3.22.1750",
+  "candidate_bsl_files": 3,
+  "candidate_version": "0.1.1",
+  "changed_designer_files": [
+    "CommonModules/ПодборТоваровСервер/Ext/Module.bsl",
+    "Configuration.xml",
+    "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl"
+  ],
+  "hooks": [
+    {
+      "target": "ПриСозданииНаСервере",
+      "hook": "После",
+      "signature": {
+        "kind": "Процедура",
+        "parameters": [
+          "Отказ",
+          "СтандартнаяОбработка"
+        ],
+        "export": false
+      }
+    },
+    {
+      "target": "ПриОткрытии",
+      "hook": "После",
+      "signature": {
+        "kind": "Процедура",
+        "parameters": [
+          "Отказ"
+        ],
+        "export": false
+      }
+    },
+    {
+      "target": "ВыполнитьПоиск",
+      "hook": "Вместо",
+      "signature": {
+        "kind": "Функция",
+        "parameters": [
+          "Форма",
+          "ИмяСпискаПоиска"
+        ],
+        "export": false
+      }
+    },
+    {
+      "target": "ОписанияОбластейПоиска",
+      "hook": "Вместо",
+      "signature": {
+        "kind": "Функция",
+        "parameters": [
+          "Форма",
+          "ПараметрыПоиска"
+        ],
+        "export": false
+      }
+    },
+    {
+      "target": "РезультатПолнотекстовогоПоиска",
+      "hook": "Вместо",
+      "signature": {
+        "kind": "Функция",
+        "parameters": [
+          "Форма",
+          "ПараметрыПоиска"
+        ],
+        "export": false
+      }
+    }
+  ],
+  "reference_sha256": {
+    "Configuration.xml": "86c1eeabf06c4fe9cef84be1c436925504fa27c3a2b8034239edb9aae3a34673",
+    "CommonModules/ПодборТоваровСервер/Ext/Module.bsl": "3399810a84228301d0069d55b6ed0478b1fd1a5573d4d41cb61494c558ad15a7",
+    "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl": "d1a10c1882b1ee3ffcefb3f7e3ab0b278b96366a78d93a7f18760f4f24bdf29f",
+    "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form.xml": "19ac3d44ac5c877b5c155f493a9cb9c029a881267764da8badd31ed1d518a8be",
+    "Catalogs/Номенклатура.xml": "1daf5f70532bbcac3e3dad6e67456d132c020c3822b74466a9a3fa0c94e37b7b",
+    "Catalogs/РабочиеМеста.xml": "f05f01a4a4d73290b01d5712c0a5d0c7dc922d8eb5ce1ca716395ec269ec876a",
+    "Documents/ЧекККМ.xml": "c35294952ec08b1f130233296c6d01342e45b794147f3a651b68721eb187e4f7",
+    "Documents/ЧекККМ/Forms/ФормаДокументаРМК.xml": "64dba04313df41733c21b9aa7226b0b4f85a986d4f3bc2c23e758674fc978553",
+    "Documents/ЧекККМ/Forms/ФормаДокументаРМК/Ext/Form/Module.bsl": "34c6a97bb89c2d845b625e31766bd3d801fb2e5fb59b947c98a85cd9c4d1ba98",
+    "CommonModules/МенеджерОборудованияВызовСервера/Ext/Module.bsl": "5051fa759a629d83dbf9865bc72ae704ec9afef2c8abe5bc57408ffaf8ac912d"
+  }
+}
