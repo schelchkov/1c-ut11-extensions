@@ -10,6 +10,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 from check_quick_label_printing_reference import check_blocks, require
+from check_fragment_search_rights import CONFIGURATION_RIGHTS, RIGHTS_PATH, validate_settings_rights
 
 
 MD = {"m": "http://v8.1c.ru/8.3/MDClasses"}
@@ -95,8 +96,81 @@ def check(reference, project):
     require("ВЫБРАТЬ РАЗРЕШЕННЫЕ ПЕРВЫЕ 999" in source, "Missing permissions/limit query clause")
     require('ЗамаскироватьСпецсимволыПодобия(Фрагмент)' in source, "Missing LIKE escaping")
     require(".Наименование ПОДОБНО &" in source, "Wrong search field")
-    for forbidden in (".Артикул", ".НаименованиеПолное", ".Штрихкод", ".Записать("):
+    for forbidden in (".Записать(",):
         require(forbidden not in source, "Unexpected search/data mutation: " + forbidden)
+
+    extension_config = ET.parse(root / "designer/Configuration.xml").getroot().find("m:Configuration", MD)
+    version = extension_config.findtext("m:Properties/m:Version", namespaces=MD)
+    require(version in {"0.1.0", "0.1.1", "0.1.2"}, "Recheck this version's contracts")
+    explicit_rights = validate_settings_rights(root / "designer") if version == "0.1.2" else None
+    if explicit_rights and explicit_rights["configuration_permissions"]:
+        native_rights = ET.fromstring(read("Roles/ОтчетыКассираККМ/Ext/Rights.xml"))
+        rights_ns = {"r": "http://v8.1c.ru/8.2/roles"}
+        native_configuration = next(obj for obj in native_rights.findall("r:object", rights_ns)
+                                    if obj.findtext("r:name", namespaces=rights_ns) == "Configuration.УправлениеТорговлей")
+        native_grants = {right.findtext("r:name", namespaces=rights_ns): right.findtext("r:value", namespaces=rights_ns)
+                         for right in native_configuration.findall("r:right", rights_ns)}
+        require(all(native_grants.get(name) == "true" for name in CONFIGURATION_RIGHTS),
+                "Recheck exported client/window permissions against target UT roles")
+    if version in {"0.1.1", "0.1.2"}:
+        method(base_server, "ФорматироватьСтрокуПоиска")
+        require('Области = ПродолжитьВызов(Форма, ПараметрыПоиска);' in source,
+                "Native areas must be obtained before extending name search")
+        require('Области = Новый Массив' not in source, "Native areas must not be discarded")
+        require('"(" + МаркерНаименования + " ИЛИ ("' in source,
+                "Fragments must supplement the native name predicate with OR")
+        require('"%" + ЗамаскироватьСпецсимволыПодобия(Форма.СтрокаПоискаНоменклатура) + "%"' in source,
+                "Whole-input search must use an escaped parameter")
+        require('= СтрСоединить(' not in source, "Do not normalize nonempty article input")
+        require('Форма.СтрокаПоискаНоменклатура, Ложь, ПараметрыПоиска.ТочноеСоотвествие' in source,
+                "Native SQL areas need escaped non-full-text input")
+        for field in ("Наименование", "НаименованиеПолное", "Код", "КодДляПоиска", "Артикул"):
+            require("СправочникНоменклатура." + field + " = &УсловиеСравнения" in base_server,
+                    "Native whole-input field contract changed: " + field)
+        require(base_server.count("СправочникНоменклатура.Наименование = &УсловиеСравнения") == 1,
+                "Native name predicate must have one verified anchor")
+        require("ШтрихкодыНоменклатуры.Штрихкод = &СтрокаПоискаПоШтрихкоду" in base_server,
+                "Native barcode area contract changed")
+        article = next((e for e in nom.findall("m:Catalog/m:ChildObjects/m:Attribute", MD)
+                        if e.findtext("m:Properties/m:Name", namespaces=MD) == "Артикул"), None)
+        require(article is not None, "Native article attribute missing")
+        require(article.findtext("m:Properties/m:Type/{http://v8.1c.ru/8.1/data/core}Type", namespaces=MD) == "xs:string",
+                "Native article must be a string")
+
+    mappings = {
+        "forms/ПодборТоваровВДокументПродажи.Форма.bsl": PICKER + "/Module.bsl",
+        "modules/ПодборТоваровСервер.bsl": SERVER,
+        "modules/ПФ_НастройкиРабочегоМестаСервер.bsl": "CommonModules/ПФ_НастройкиРабочегоМестаСервер/Ext/Module.bsl",
+    }
+    for relative, exported in mappings.items():
+        text = (root / relative).read_text(encoding="utf-8-sig").splitlines()
+        exported_text = (root / "designer" / exported).read_text(encoding="utf-8-sig").splitlines()
+        require(text[0].lstrip() == exported_text[0].lstrip() and text[1:] == exported_text[1:],
+                "Designer module differs from maintained source: " + relative)
+    changed_files = []
+    if version in {"0.1.1", "0.1.2"}:
+        manifest = json.loads((project / "docs/releases/fragment-search-0.1.0.json").read_text())
+        baseline = {row["path"]: row["sha256_git_blob_lf"] for row in manifest["source_files"]}
+        files = {p.relative_to(root / "designer").as_posix(): p for p in (root / "designer").rglob("*")
+                 if p.is_file() and p.name != ".DS_Store"}
+        expected_files = set(baseline) | ({RIGHTS_PATH} if version == "0.1.2" else set())
+        require(files.keys() == expected_files, "Unexpected metadata or role file set")
+        for relative, path in files.items():
+            data = path.read_bytes().replace(b"\r\n", b"\n")
+            if relative not in baseline or hashlib.sha256(data).hexdigest() != baseline[relative]:
+                changed_files.append(relative)
+            if path.suffix == ".xml":
+                ET.parse(path)
+        expected_changes = {"Configuration.xml", SERVER, PICKER + "/Module.bsl"}
+        if version == "0.1.2":
+            expected_changes.add(RIGHTS_PATH)
+        if "ConfigDumpInfo.xml" in changed_files:
+            expected_changes.add("ConfigDumpInfo.xml")
+        require(set(changed_files) == expected_changes,
+                "Unexpected Designer changes: " + str(changed_files))
+        config_bytes = files["Configuration.xml"].read_bytes().replace(b"\r\n", b"\n")
+        require(hashlib.sha256(config_bytes.replace(("<Version>" + version + "</Version>").encode(), b"<Version>0.1.0</Version>")).hexdigest()
+                == baseline["Configuration.xml"], "Only the version may change in Configuration.xml")
 
     settings_path = root / "modules/ПФ_НастройкиРабочегоМестаСервер.bsl"
     settings = settings_path.read_text()
@@ -125,6 +199,8 @@ def check(reference, project):
     return {"status": "passed", "scope": "Static source contracts and BSL structure only; NOT platform syntax, applicability, query execution or performance.",
             "ut_version": "11.5.12.64", "compatibility": "8.3.17",
             "platform_target_not_executed": "8.3.22.1750", "candidate_bsl_files": 3,
+            "candidate_version": version, "changed_designer_files": sorted(changed_files),
+            "explicit_settings_rights": explicit_rights,
             "hooks": bindings, "reference_sha256": hashes}
 
 

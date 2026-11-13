@@ -1,0 +1,164 @@
+{
+  "status": "runtime_failure_reported_by_user",
+  "date": "2026-11-13",
+  "received_export_directory": "reference/fragment-search/0.1.1",
+  "cfe_path": "dist/ПФ_ПоискПоФрагментам_0.1.1.cfe",
+  "failure": "Access violation at settings record manager Read, module ПФ_НастройкиРабочегоМестаСервер line 16",
+  "force_default_roles_for_all_users_after_update": "confirmed enabled by user",
+  "static_artifact_audit": {
+    "extension": "ПФ_ПоискПоФрагментам",
+    "version": "0.1.1",
+    "uuid": "6b3a7ed9-1084-4c9f-8dcc-bc6cf286b55a",
+    "files": 27,
+    "xml_files_parsed": 24,
+    "bsl_modules": 3,
+    "borrowed_uuid_mappings": 18,
+    "own_root_objects": [
+      "CommonModule.ПФ_НастройкиРабочегоМестаСервер",
+      "Configuration.ПФ_ПоискПоФрагментам",
+      "InformationRegister.ПФ_НастройкиРабочихМест",
+      "Role.ПФ_ОсновнаяРоль"
+    ],
+    "module_properties": "passed",
+    "register_structure": "passed",
+    "forms_checked_for_orphan_events": 1,
+    "orphan_event_bindings": [],
+    "candidate_comparison": [
+      {
+        "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl",
+        "result": "same code; first-comment indentation and BOM/EOL ignored"
+      },
+      {
+        "path": "CommonModules/ПодборТоваровСервер/Ext/Module.bsl",
+        "result": "same code; first-comment indentation and BOM/EOL ignored"
+      },
+      {
+        "path": "CommonModules/ПФ_НастройкиРабочегоМестаСервер/Ext/Module.bsl",
+        "result": "same code; first-comment indentation and BOM/EOL ignored"
+      }
+    ],
+    "default_roles": [
+      "Role.ПФ_ОсновнаяРоль"
+    ],
+    "role_rights_files": [],
+    "explicit_settings_rights": null,
+    "role_rights_scope": "Static role metadata and explicit rights where present; actual user assignment and effective permissions need runtime verification.",
+    "original_snapshot_comparison": "same file set and contents; Git CRLF-to-LF normalization permitted",
+    "cfe": {
+      "size_bytes": 56282,
+      "sha256": "2974c1fb216dccf08153a9c82754e596da13648bf3ea92f86b090703db2b25db",
+      "content_decoded": false
+    },
+    "scope": "Static export audit only; platform syntax/applicability/runtime and performance were not run by the agent. CFE-to-export correspondence relies on the user's matching exports, not independent binary decoding."
+  },
+  "source_files": [
+    {
+      "path": "Catalogs/Номенклатура.xml",
+      "sha256": "4ee7d5660711f400468609874b6d3b94779a908bc5e2fb5edc5eccd2382ccc09"
+    },
+    {
+      "path": "Catalogs/РабочиеМеста.xml",
+      "sha256": "c823b6db414edd3571a29b1e0f1e63bd8cd85208491eefdbdd6f1fa3bca78b48"
+    },
+    {
+      "path": "CommonModules/МенеджерОборудованияВызовСервера.xml",
+      "sha256": "572cfa8e74253464ac4671b823ed903597d095bfa119ff10be254f18590d3190"
+    },
+    {
+      "path": "CommonModules/ПФ_НастройкиРабочегоМестаСервер/Ext/Module.bsl",
+      "sha256": "deffd0f568c308a7b829a60c73c29b08115e1bc8a52812756af2bf62dbce8a03"
+    },
+    {
+      "path": "CommonModules/ПФ_НастройкиРабочегоМестаСервер.xml",
+      "sha256": "5cfb54cefb6e460bf0144b79d75897101c31a646a43d60e8f8763a300f75434c"
+    },
+    {
+      "path": "CommonModules/ПодборТоваровСервер/Ext/Module.bsl",
+      "sha256": "cb95de495087835b3884a1608423bef5a76bf431ce1683d674278abe97a11b8e"
+    },
+    {
+      "path": "CommonModules/ПодборТоваровСервер.xml",
+      "sha256": "2b1395c266c8af39edb8f83649730dcd0fb81723e7c8a1e2c28c21c50130fc05"
+    },
+    {
+      "path": "CommonPictures/Набор.xml",
+      "sha256": "4c188a7dc58807c83c2d6da4b91007ce0fe9267ba606191c4ffb27f569c96f47"
+    },
+    {
+      "path": "CommonPictures/Наборы.xml",
+      "sha256": "70b7fdae983a7b1f9cf4bd1ce58915052f38d355eca2fcd6ce31a6661fa32a15"
+    },
+    {
+      "path": "CommonPictures/Номенклатура.xml",
+      "sha256": "1fc60e7a2a94df5e99e322b76c2b2ed501c20372b37875d0dd836556704f6ccc"
+    },
+    {
+      "path": "CommonPictures/НоменклатураПродаваемаяСовместно.xml",
+      "sha256": "d074a6b43d580bffffc5aa727c138eee20046c59ccfbf3b93c1091055746d361"
+    },
+    {
+      "path": "CommonPictures/ПрочиеПользовательскиеНастройки.xml",
+      "sha256": "1e8fffea9fed6e17d64038414f3dec9f6bb91252a08882c9b2d669837c5a88e9"
+    },
+    {
+      "path": "CommonPictures/СостояниеНоменклатурыПродаваемойСовместно.xml",
+      "sha256": "2dce7a8e02cd3f3df29dbd3b78529d49ce1dfc94c94698f16dad50665b6af495"
+    },
+    {
+      "path": "CommonPictures/ФильтрПоСвойствам.xml",
+      "sha256": "49b05da4330d0a7e4536bd8d52671d70236ed6e8598ce6ae3d69d96d14251551"
+    },
+    {
+      "path": "ConfigDumpInfo.xml",
+      "sha256": "d4a023905946547952aec7418b3993f93631ec3aa73ce474d280c3449411a2ee"
+    },
+    {
+      "path": "Configuration.xml",
+      "sha256": "c94ed51f5ae69329da3c3f27aab4733ce2e92d93db39b05435ac4760f3a23add"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form/Module.bsl",
+      "sha256": "86302f23568e348bd5ff827c42ce899cf7a98a715d569815e32eadaaec40a1a4"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма/Ext/Form.xml",
+      "sha256": "b1e42fbeedfd6a0e406efdab33f9ff4edb662b7c19272f5e3e1d0182a3626995"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи/Forms/Форма.xml",
+      "sha256": "d96a266813951eae82d4a09dcd2989577e4ead44462111becc6f0254f8f0668c"
+    },
+    {
+      "path": "DataProcessors/ПодборТоваровВДокументПродажи.xml",
+      "sha256": "7d65aa0dc3457b6c997c4dbbcf4886a98669dd46eaf94f339e0bf1176c70f0f3"
+    },
+    {
+      "path": "Documents/ЧекККМ.xml",
+      "sha256": "6866da2f806bdc6f7eacf75ceec4d9d5b48a12e31cd951fbe9bafe521dab3642"
+    },
+    {
+      "path": "Enums/СпособыФормированияСегментов.xml",
+      "sha256": "cb77765e390f0c9fe386bae0c11237d426af9b017217cd2907cead45aae17c0e"
+    },
+    {
+      "path": "Enums/СтатусыДействияВидовЦен.xml",
+      "sha256": "dd0792fe3311c1c6941f119f27ed2f9d9b8dcebaae427946914220ab530b5523"
+    },
+    {
+      "path": "InformationRegisters/ПФ_НастройкиРабочихМест.xml",
+      "sha256": "a8c513d55ddc3e84a99d5502d5f03e7c75352582be60a3ff0255da0cd1bba1ef"
+    },
+    {
+      "path": "Languages/Русский.xml",
+      "sha256": "5be1ffdd13ed7de6a95b617b2f68e252b63d3dbbd4c6373e3aa88452fca389eb"
+    },
+    {
+      "path": "Roles/ПФ_ОсновнаяРоль.xml",
+      "sha256": "6b1b4a555cac739e58ce074261587170b1b1786f0271c471cf77a8742880380f"
+    },
+    {
+      "path": "StyleItems/ПоясняющийТекст.xml",
+      "sha256": "42e6cea72b86bde6add0f1aeb99c4f3d929bf6f3451f15b24d53fe4b3250b018"
+    }
+  ]
+}
