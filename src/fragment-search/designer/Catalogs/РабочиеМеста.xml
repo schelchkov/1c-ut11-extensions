@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:cmi="http://v8.1c.ru/8.2/managed-application/cmi" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xpr="http://v8.1c.ru/8.3/xcf/predef" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.15">
+	<Catalog uuid="e03e846d-3855-4dad-b3a0-03facae2904d">
+		<InternalInfo>
+			<xr:GeneratedType name="CatalogObject.РабочиеМеста" category="Object">
+				<xr:TypeId>a09516ae-561f-4ec0-8cc7-f85c72f9d823</xr:TypeId>
+				<xr:ValueId>c0aabf97-da2b-48ea-be07-91fd5442bd60</xr:ValueId>
+			</xr:GeneratedType>
+			<xr:GeneratedType name="CatalogRef.РабочиеМеста" category="Ref">
+				<xr:TypeId>1c8d707a-b2aa-4605-9bef-de25c21f7c02</xr:TypeId>
+				<xr:ValueId>9a33af84-a44b-4c9a-b245-b504171c98cd</xr:ValueId>
+			</xr:GeneratedType>
+			<xr:GeneratedType name="CatalogSelection.РабочиеМеста" category="Selection">
+				<xr:TypeId>d225a520-c500-4190-9efb-2cff02e8a172</xr:TypeId>
+				<xr:ValueId>ec77907d-5d09-4a4e-a9fb-8d181c1b833c</xr:ValueId>
+			</xr:GeneratedType>
+			<xr:GeneratedType name="CatalogList.РабочиеМеста" category="List">
+				<xr:TypeId>0b3a52f5-d768-470c-9db8-78544fd558a5</xr:TypeId>
+				<xr:ValueId>ed44cf8c-d5c1-42c9-be7e-93cce161051e</xr:ValueId>
+			</xr:GeneratedType>
+			<xr:GeneratedType name="CatalogManager.РабочиеМеста" category="Manager">
+				<xr:TypeId>44d5db31-6c5f-4a55-ba28-8cbe036efcfb</xr:TypeId>
+				<xr:ValueId>6f89ddb1-79e4-48d0-8c95-3b76099ccda2</xr:ValueId>
+			</xr:GeneratedType>
+		</InternalInfo>
+		<Properties>
+			<ObjectBelonging>Adopted</ObjectBelonging>
+			<Name>РабочиеМеста</Name>
+			<Comment/>
+			<ExtendedConfigurationObject>6ddc408a-18ef-4b35-8242-26c2ef5ca3e8</ExtendedConfigurationObject>
+		</Properties>
+		<ChildObjects/>
+	</Catalog>
+</MetaDataObject>

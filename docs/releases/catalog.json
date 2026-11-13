@@ -39,6 +39,19 @@
       "asset_name": "pa-article-analogs-0.1.2.cfe",
       "checksum_asset_name": "SHA256SUMS",
       "manifest_file": "docs/releases/article-analogs-0.1.2.json"
+    },
+    {
+      "tag": "fragment-search/v0.1.0",
+      "title": "Поиск по фрагментам в РМК — 0.1.0",
+      "notes_file": "docs/releases/github-fragment-search-0.1.0.md",
+      "cfe_path": "dist/ПФ_ПоискПоФрагментам_0.1.0.cfe",
+      "checksum_file": "dist/releases/fragment-search-0.1.0/SHA256SUMS",
+      "sha256": "369a8e8aea100996bcbf13aa00edd4979912d168c376a405e73abf73eee11cfd",
+      "size_bytes": 60775,
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search/v0.1.0",
+      "asset_name": "pf-fragment-search-0.1.0.cfe",
+      "checksum_asset_name": "SHA256SUMS",
+      "manifest_file": "docs/releases/fragment-search-0.1.0.json"
     }
   ]
 }

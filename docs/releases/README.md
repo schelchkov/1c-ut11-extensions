@@ -7,6 +7,7 @@
 | Поиск аналогов по артикулу — текущая версия | [0.1.2](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs%2Fv0.1.2) | `pa-article-analogs-0.1.2.cfe` |
 | Поиск аналогов — предыдущая версия | [0.1.1](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/article-analogs%2Fv0.1.1) | `pa-article-analogs-0.1.1.cfe` |
 | Быстрая печать ценников и этикеток | [0.1.0](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/quick-label-printing%2Fv0.1.0) | `bpc-quick-label-printing-0.1.0.cfe` |
+| Поиск по фрагментам в РМК | [0.1.0](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search%2Fv0.1.0) | `pf-fragment-search-0.1.0.cfe` |
 
 Каждый выпуск содержит настоящий `.cfe`, JSON-манифест и `SHA256SUMS`. Короткие имена вложений отличаются от локальных русских имен; содержимое файлов одинаково, что проверяется по SHA-256. Автоматические архивы «Source code» на странице Release содержат исходники; для установки в 1С скачивайте вложенный `.cfe`.
 
@@ -38,4 +39,4 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '.\bpc-quick-label-printing-0.1.0.cf
 
 ## Проверка опубликованных вложений
 
-Все три выпуска опубликованы. `.cfe`, манифесты и `SHA256SUMS` скачаны обратно и сверены с проверенными локальными сборками. [Отчет публикации](publication-report.json), [каталог выпусков](catalog.json). Старые теги сохранены; завершенные ветки объединены в `main`.
+Для каждого опубликованного выпуска `.cfe`, манифест и `SHA256SUMS` скачиваются обратно и сверяются с проверенными локальными сборками. [Отчет публикации](publication-report.json), [каталог выпусков](catalog.json). Старые теги сохраняются; завершенные ветки объединяются в `main`. Поиск по фрагментам 0.1.0 проверен пользователем на тестовой базе 13 ноября 2026 года; рабочая установка не подтверждена.
