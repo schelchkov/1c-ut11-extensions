@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 
 from audit_article_analogs_extension import orphan_event_bindings
 from check_quick_label_printing_reference import check_blocks, require
+from check_fragment_search_rights import validate_settings_rights
 
 
 NS = {"m": "http://v8.1c.ru/8.3/MDClasses", "v": "http://v8.1c.ru/8.1/data/core",
@@ -110,13 +111,15 @@ def audit(directory, reference, candidate, original, cfe, expected_version="0.1.
     binary = cfe.read_bytes()
     require(len(binary) > 16 and binary[:4] == bytes.fromhex("ffffff7f"), "Unexpected CFE container header")
     rights = sorted(k for k in files if k.endswith("/Rights.xml"))
+    rights_policy = validate_settings_rights(directory) if expected_version == "0.1.2" else None
     return {"extension": "ПФ_ПоискПоФрагментам", "version": expected_version,
             "uuid": metadata["Configuration.xml"].get("uuid"), "files": len(files),
             "xml_files_parsed": xml_count, "bsl_modules": len(MODULES), "borrowed_uuid_mappings": borrowed,
             "own_root_objects": sorted(own), "module_properties": "passed", "register_structure": "passed",
             "forms_checked_for_orphan_events": 1, "orphan_event_bindings": [], "candidate_comparison": comparisons,
             "default_roles": roles, "role_rights_files": rights,
-            "role_rights_scope": "Default role metadata present; no separate Rights.xml in received export. Effective cashier permissions are not established by this static audit.",
+            "explicit_settings_rights": rights_policy,
+            "role_rights_scope": "Static role metadata and explicit rights where present; actual user assignment and effective permissions need runtime verification.",
             "original_snapshot_comparison": "same file set and contents; Git CRLF-to-LF normalization permitted",
             "cfe": {"size_bytes": len(binary), "sha256": hashlib.sha256(binary).hexdigest(), "content_decoded": False},
             "scope": "Static export audit only; platform syntax/applicability/runtime and performance were not run by the agent. CFE-to-export correspondence relies on the user's matching exports, not independent binary decoding."}
@@ -125,7 +128,7 @@ def audit(directory, reference, candidate, original, cfe, expected_version="0.1.
 if __name__ == "__main__":
     project = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("0.1.0", "0.1.1"), default="0.1.0")
+    parser.add_argument("--version", choices=("0.1.0", "0.1.1", "0.1.2"), default="0.1.0")
     parser.add_argument("--directory", type=Path, default=project / "src/fragment-search/designer")
     parser.add_argument("--reference", type=Path, default=project / "reference/ut-11.5.12.64/Configuration_reference")
     parser.add_argument("--candidate", type=Path, default=project / "src/fragment-search")

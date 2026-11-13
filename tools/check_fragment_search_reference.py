@@ -10,6 +10,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 from check_quick_label_printing_reference import check_blocks, require
+from check_fragment_search_rights import RIGHTS_PATH, validate_settings_rights
 
 
 MD = {"m": "http://v8.1c.ru/8.3/MDClasses"}
@@ -100,8 +101,9 @@ def check(reference, project):
 
     extension_config = ET.parse(root / "designer/Configuration.xml").getroot().find("m:Configuration", MD)
     version = extension_config.findtext("m:Properties/m:Version", namespaces=MD)
-    require(version in {"0.1.0", "0.1.1"}, "Recheck this version's contracts")
-    if version == "0.1.1":
+    require(version in {"0.1.0", "0.1.1", "0.1.2"}, "Recheck this version's contracts")
+    explicit_rights = validate_settings_rights(root / "designer") if version == "0.1.2" else None
+    if version in {"0.1.1", "0.1.2"}:
         method(base_server, "ФорматироватьСтрокуПоиска")
         require('Области = ПродолжитьВызов(Форма, ПараметрыПоиска);' in source,
                 "Native areas must be obtained before extending name search")
@@ -137,22 +139,26 @@ def check(reference, project):
         require(text[0].lstrip() == exported_text[0].lstrip() and text[1:] == exported_text[1:],
                 "Designer module differs from maintained source: " + relative)
     changed_files = []
-    if version == "0.1.1":
+    if version in {"0.1.1", "0.1.2"}:
         manifest = json.loads((project / "docs/releases/fragment-search-0.1.0.json").read_text())
         baseline = {row["path"]: row["sha256_git_blob_lf"] for row in manifest["source_files"]}
         files = {p.relative_to(root / "designer").as_posix(): p for p in (root / "designer").rglob("*")
                  if p.is_file() and p.name != ".DS_Store"}
-        require(files.keys() == baseline.keys(), "Candidate must preserve the original metadata file set")
+        expected_files = set(baseline) | ({RIGHTS_PATH} if version == "0.1.2" else set())
+        require(files.keys() == expected_files, "Unexpected metadata or role file set")
         for relative, path in files.items():
             data = path.read_bytes().replace(b"\r\n", b"\n")
-            if hashlib.sha256(data).hexdigest() != baseline[relative]:
+            if relative not in baseline or hashlib.sha256(data).hexdigest() != baseline[relative]:
                 changed_files.append(relative)
             if path.suffix == ".xml":
                 ET.parse(path)
-        require(set(changed_files) == {"Configuration.xml", SERVER, PICKER + "/Module.bsl"},
+        expected_changes = {"Configuration.xml", SERVER, PICKER + "/Module.bsl"}
+        if version == "0.1.2":
+            expected_changes.add(RIGHTS_PATH)
+        require(set(changed_files) == expected_changes,
                 "Unexpected Designer changes: " + str(changed_files))
         config_bytes = files["Configuration.xml"].read_bytes().replace(b"\r\n", b"\n")
-        require(hashlib.sha256(config_bytes.replace(b"<Version>0.1.1</Version>", b"<Version>0.1.0</Version>")).hexdigest()
+        require(hashlib.sha256(config_bytes.replace(("<Version>" + version + "</Version>").encode(), b"<Version>0.1.0</Version>")).hexdigest()
                 == baseline["Configuration.xml"], "Only the version may change in Configuration.xml")
 
     settings_path = root / "modules/ПФ_НастройкиРабочегоМестаСервер.bsl"
@@ -183,6 +189,7 @@ def check(reference, project):
             "ut_version": "11.5.12.64", "compatibility": "8.3.17",
             "platform_target_not_executed": "8.3.22.1750", "candidate_bsl_files": 3,
             "candidate_version": version, "changed_designer_files": sorted(changed_files),
+            "explicit_settings_rights": explicit_rights,
             "hooks": bindings, "reference_sha256": hashes}
 
 
