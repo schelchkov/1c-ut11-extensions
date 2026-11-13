@@ -12,7 +12,7 @@
 - [Файл установки](https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.0/pf-fragment-search-0.1.0.cfe): **60 775 байт**.
 - SHA-256: `369a8e8aea100996bcbf13aa00edd4979912d168c376a405e73abf73eee11cfd`.
 - [Манифест](fragment-search-0.1.0.json), [результат статического аудита](fragment-search-0.1.0-audit.json).
-- [Проверенная выгрузка](../../src/fragment-search/designer/): 27 файлов; исходный снимок остаётся в `reference/fragment-search/0.1.0/designer/` без изменения.
+- [Проверенная выгрузка 0.1.0](https://github.com/schelchkov/1c-ut11-extensions/tree/fragment-search/v0.1.0/src/fragment-search/designer/): 27 файлов; исходный снимок остаётся в `reference/fragment-search/0.1.0/designer/` без изменения.
 
 Во вложениях Release находятся `.cfe`, JSON-манифест и `SHA256SUMS`. Бинарный `.cfe` не включается в Git. Уже опубликованные теги и вложения не заменяются.
 
