@@ -1,7 +1,7 @@
 {
   "repository": "schelchkov/1c-ut11-extensions",
   "verified_on": "2026-11-13",
-  "verification": "All 12 assets of four published releases were downloaded and verified against local SHA-256/size records (the first 9 on 2026-11-12, fragment-search assets on 2026-11-13). Existing asset digests were rechecked unchanged; no drafts or prereleases remain.",
+  "verification": "All 15 assets of five published releases were downloaded and verified against local SHA-256/size records (the first 9 on 2026-11-12, the 6 fragment-search assets on 2026-11-13). The three 0.1.2 assets were compared byte-for-byte with the staged release package after publication; all previous release IDs and asset IDs/digests/sizes were rechecked unchanged. No drafts or prereleases remain.",
   "releases": [
     {
       "tag": "article-analogs/v0.1.1",
@@ -100,6 +100,31 @@
           "size_bytes": 188,
           "sha256": "c2d426f79118a921f4126a50775b18ff44e1f980dc9a80041098faecea4be469",
           "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.0/SHA256SUMS"
+        }
+      ]
+    },
+    {
+      "tag": "fragment-search/v0.1.2",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search/v0.1.2",
+      "published_at": "2026-11-13T12:26:26Z",
+      "assets": [
+        {
+          "name": "fragment-search-0.1.2.json",
+          "size_bytes": 11223,
+          "sha256": "efc121b553a50f5aac2a3f3c9c2840ab8b50846bed58ce45658feb1bb2195807",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.2/fragment-search-0.1.2.json"
+        },
+        {
+          "name": "pf-fragment-search-0.1.2.cfe",
+          "size_bytes": 57605,
+          "sha256": "6b853e89a9cb7a2db6f83eb59dc1618ffadbee6d09899a04aa61588c06931538",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.2/pf-fragment-search-0.1.2.cfe"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size_bytes": 188,
+          "sha256": "f0a292707bb61bf8ff383a165ac729353d96fb3bcfef487ca74c0c90f765c5ec",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.2/SHA256SUMS"
         }
       ]
     }
