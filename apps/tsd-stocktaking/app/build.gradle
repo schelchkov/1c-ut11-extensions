@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ru.schelchkov.stocktaking'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ru.schelchkov.stocktaking'
+        minSdk 30
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0-dev'
+        testInstrumentationRunner 'ru.schelchkov.stocktaking.SmokeInstrumentation'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        release { minifyEnabled false }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint { abortOnError true }
+}
+dependencies { implementation project(':core') }
