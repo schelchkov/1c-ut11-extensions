@@ -27,6 +27,87 @@ func build(_ state: ProductState, source: String = "base", catalogProduct: Produ
 }
 
 let checks: [(String, () throws -> Void)] = [
+    ("Описания новых брендов читаются из содержимого карточек", {
+        let avHTML = "<h1>Биты PH1</h1><meta name='description' content='Реклама магазина'><div class='catalog-element-properties-detail-item-name'>Артикул</div><div class='catalog-element-properties-detail-item-value'>AV-881121</div><div class='catalog-element-properties-detail-item-name'>Размер</div><div class='catalog-element-properties-detail-item-value'>PH1</div>"
+        let av = try HTML.candidate(from: avHTML, url: URL(string: "https://avsteel.ru/catalog/344/3206/")!, product: product())
+        try expect(av.article == "AV-881121" && av.description.contains("Размер: PH1") && !av.description.contains("Реклама магазина"), "Взята реклама вместо свойств.")
+        let avs = try HTML.candidate(from: "<h1>Герметик</h1><div class='page-product_description characteristics left list-unstyled'>Устраняет течи радиатора.<div>Все характеристики</div></div>",
+                                     url: URL(string: "https://avs-auto.ru/product/sealant/")!, product: product())
+        try expect(avs.description.contains("Устраняет течи радиатора."), "Потеряно описание AVS.")
+        let zic = try HTML.candidate(from: "<h1>ZIC X5</h1><div class='scd-text'><span>Масло</span><p>Для бензиновых двигателей.</p></div><span class='scd-si-descr'>132622</span>",
+                                     url: URL(string: "https://zicoil.ru/products/x5/oil.html")!,
+                                     product: Product(id: "1", code: "1", name: "ZIC X5 1л", article: "132622", brand: "ZIC"))
+        try expect(zic.article == "132622" && zic.description.contains("Для бензиновых двигателей."), "Потеряны свойства ZIC.")
+        let kerry = try HTML.candidate(from: #"<script type="application/ld+json">{"@type":"Product","name":"Жидкий ключ","additionalProperty":[{"name":"Объём","value":"335 мл"}]}</script>"#,
+                                      url: URL(string: "https://kerry.ru/products/key/")!,
+                                      product: Product(id: "1", code: "1", name: "Kerry Жидкий ключ 355мл", brand: "Kerry"))
+        try expect(kerry.title.contains("335 мл") && kerry.warnings.contains { $0.contains("Фасовка") }, "Пропущена другая фасовка в структурированных свойствах.")
+    }),
+    ("Розлив любого бренда означает один литр за штуку", {
+        for name in ["Kixx GX5 10W-40 1л на розлив", "Другая марка Антифриз 1 л на разлив"] {
+            let p = Product(id: "excel:1", code: "1", name: name, unit: "шт")
+            let c = try HTML.candidate(from: "<h1>Описание товара</h1>", url: URL(string: "https://example.com/item")!, product: p)
+            try expect(p.isBulk && c.description.contains("1 шт. в учете = 1 л.") && p.unit == "шт", "Потеряно правило розлива или изменена единица.")
+        }
+        try expect(!Product(id: "2", code: "2", name: "Масло 1л в канистре").isBulk, "Заводская фасовка стала розливом.")
+    }),
+    ("Обновление розлива сохраняет правки и повторно запрашивает подтверждение", {
+        var state = try approved(); state.product.name += " на розлив"
+        state.draft.description = "Мой текст.\nПродажа на розлив. Единицу продажи сверить с наименованием и учетом."
+        try state.draft.approve()
+        var workspace = Workspace(catalog: Catalog(sourceId: "base", products: [state.product]))
+        workspace.engineVersion = 2; workspace.states = [state]
+        workspace.upgradeRules()
+        try expect(workspace.states[0].draft.description.hasPrefix("Мой текст.") && !workspace.states[0].draft.approved &&
+                   workspace.states[0].draft.description.contains("1 шт. в учете = 1 л."), "Обновление потеряло правки или сохранило старое подтверждение.")
+        let count = workspace.states[0].notes.count
+        workspace.upgradeRules()
+        try expect(workspace.states[0].notes.count == count, "Миграция повторилась.")
+    }),
+    ("Robots учитывает шаблоны, разрешения и паузу производителя", {
+        let rules = RobotsPolicy("User-agent: *\nDisallow: /search/\nDisallow: /*?q=*\nDisallow: /files/\nAllow: /files/photos/\nCrawl-delay: 20\nSitemap: https://example.com/map.xml")
+        try expect(!rules.allows(URL(string: "https://example.com/search/?q=SKU")!) &&
+                   !rules.allows(URL(string: "https://example.com/catalog/?q=SKU")!) &&
+                   rules.allows(URL(string: "https://example.com/files/photos/item.jpg")!) &&
+                   rules.crawlDelay == 20 && rules.sitemaps.count == 1, "Неверно прочитаны ограничения источника.")
+    }),
+    ("Группы robots нескольких агентов не теряют ограничения", {
+        let rules = RobotsPolicy("User-agent: Googlebot\nDisallow: /\nUser-agent: *\nUser-agent: Otherbot\nDisallow: /private/\n")
+        try expect(rules.allows(URL(string: "https://example.com/catalog/")!) &&
+                   !rules.allows(URL(string: "https://example.com/private/data")!), "Перепутаны группы агентов.")
+    }),
+    ("Открытый индекс производителя различает похожие артикулы", {
+        let text = "- [Жидкий ключ](https://kerry.ru/products/key/): артикул KR-940; категория: Смазки\n- [Другое средство](https://kerry.ru/products/other/): артикул KR-940-2; категория: Смазки"
+        let records = SourceRecord.markdown(text)
+        let exact = records.filter { $0.article.compactIdentifier == "KR940".compactIdentifier }
+        try expect(records.count == 2 && exact.count == 1 && exact[0].url.hasSuffix("/key/"), "Подменен суффикс артикула.")
+    }),
+    ("Товарные ссылки новых брендов отделяются от разделов и чужих сайтов", {
+        let av = SourceSite.all.first { $0.brand == "av steel" }!
+        let avs = SourceSite.all.first { $0.brand == "avs" }!
+        let lukoil = SourceSite.all.first { $0.brand == "лукойл" }!
+        try expect(av.matchesBrand("AVSteel") && av.isProductPage(URL(string: "https://avsteel.ru/catalog/344/3206/")!) &&
+                   !av.isProductPage(URL(string: "https://avsteel.ru/catalog/344/")!) &&
+                   !av.owns(URL(string: "https://avsteel.ru.example.com/catalog/344/3206/")!) &&
+                   avs.isProductPage(URL(string: "https://avs-auto.ru/product/item/")!) &&
+                   lukoil.isProductPage(URL(string: "https://lukoil-masla.ru/ru/products/ProductCard/product")!), "Сломана адресация источников.")
+    }),
+    ("Фотографии соседних товаров не примешиваются к основному фото", {
+        let html = "<h1>Товар</h1><meta property='og:image' content='https://example.com/main.webp'><img src='/neighbor.jpg'>"
+        let c = try HTML.candidate(from: html, url: URL(string: "https://example.com/product")!, product: product())
+        try expect(c.images == ["https://example.com/main.webp"], "Подмешано изображение соседнего товара.")
+        let fallback = try HTML.candidate(from: "<h1>Товар</h1><meta property='og:image' content='/logo.png'><img src='/item.png'><img src='/upload/resize_cache/123/item.png'>",
+                                         url: URL(string: "https://example.com/product")!, product: product())
+        try expect(fallback.images == ["https://example.com/item.png"], "Логотип помешал подбору фотографии.")
+    }),
+    ("Цвет и температура антифриза требуют сверки", {
+        let p = Product(id: "1", code: "1", name: "Totachi Антифриз зеленый Super Long Life Coolant -40С 1л", brand: "Totachi")
+        try expect(Identity.score(product: p, url: URL(string: "https://totachi.com/catalog/coolants/super-long-life-coolant-red-37-c/")!) == 0, "Подобран другой цвет.")
+        let warnings = Identity.warnings(product: p, title: "SUPER LONG LIFE COOLANT GREEN (-37°C)", article: "")
+        try expect(warnings.contains { $0.contains("Температурный") }, "Не замечена другая температура.")
+        let same = Identity.warnings(product: p, title: "SUPER LONG LIFE COOLANT GREEN (-40°C)", article: "")
+        try expect(!same.contains { $0.contains("Температурный") }, "Одинаковая температура выдана за конфликт.")
+    }),
     ("Повторяющийся артикул исправляется только с отдельным подтверждением", {
         var state = try approved()
         state.draft.fields = ["article"]; state.draft.article = "ПРОВЕРЕННЫЙ-004"
@@ -175,6 +256,7 @@ let checks: [(String, () throws -> Void)] = [
     })
 ]
 var failures = 0
+print("Версия: \(AppVersion.value)")
 for (name, action) in checks {
     do { try action(); print("OK: \(name)") }
     catch { failures += 1; print("ОШИБКА: \(name): \(error.localizedDescription)") }

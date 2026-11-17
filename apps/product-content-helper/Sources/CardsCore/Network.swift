@@ -16,11 +16,18 @@ public enum PublicURL {
 public actor HTTPClient {
     private let session: URLSession
     private var lastRequest: [String: Date] = [:]
+    private var delays: [String: Double] = [:]
+    public func setMinimumDelay(_ delay: Double, host: String) {
+        let old = delays[host] ?? 1.1
+        delays[host] = max(1.1, delay)
+        if delay > old, let next = lastRequest[host] { lastRequest[host] = next.addingTimeInterval(delay - old) }
+    }
     public init() {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 22; config.timeoutIntervalForResource = 40
         config.httpCookieAcceptPolicy = .never; config.httpShouldSetCookies = false
-        config.httpAdditionalHeaders = ["User-Agent": "ProductCardsLocal/0.1 (+manual product review)"]
+        config.httpAdditionalHeaders = ["User-Agent": "ProductCardsLocal/0.2 (+manual product review)",
+                                        "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.5"]
         session = URLSession(configuration: config)
     }
     public func data(_ url: URL, limit: Int = 4_000_000) async throws -> (Data, String) {
@@ -28,7 +35,7 @@ public actor HTTPClient {
         try Task.checkCancellation()
         let host = url.host!.lowercased()
         let slot = max(lastRequest[host] ?? Date(), Date())
-        lastRequest[host] = slot.addingTimeInterval(1.1)
+        lastRequest[host] = slot.addingTimeInterval(delays[host] ?? 1.1)
         let wait = slot.timeIntervalSinceNow
         if wait > 0 { try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
         var request = URLRequest(url: url); request.cachePolicy = .returnCacheDataElseLoad
@@ -54,7 +61,7 @@ public actor HTTPClient {
         guard mime.contains("html") || mime.contains("xml") || mime.contains("text") || mime.isEmpty else {
             throw CardsError.invalid("Адрес не содержит HTML/XML-страницу.")
         }
-        guard let text = String(data: data, encoding: .utf8) else {
+        guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1251) else {
             throw CardsError.invalid("Источник использует неподдерживаемую кодировку. Укажите другую страницу.")
         }
         return text
@@ -65,11 +72,24 @@ public struct SourceSite: Sendable {
     public let brand: String
     public let root: String
     public let seeds: [String]
+    public var searchPath: String? = nil
+    public var textIndexPath: String? = nil
+    public var entryPaths: [String] = []
+    public func matchesBrand(_ value: String) -> Bool { brand.compactIdentifier == value.compactIdentifier }
+    public func owns(_ url: URL) -> Bool {
+        url.host?.lowercased().replacingOccurrences(of: "www.", with: "") ==
+            URL(string: root)?.host?.lowercased().replacingOccurrences(of: "www.", with: "")
+    }
     public func isProductPage(_ url: URL) -> Bool {
         switch brand {
         case "lavr": return url.path.hasPrefix("/production/")
         case "teboil", "sintec": return url.path.hasPrefix("/catalog/") && !url.path.contains("/category/")
         case "вмп-авто": return url.path.hasPrefix("/shop/")
+        case "av steel": return !url.path.matches(#"^/catalog/\d+/\d+/?$"#).isEmpty
+        case "avs": return url.path.hasPrefix("/product/")
+        case "zic": return url.path.hasPrefix("/products/") && url.pathExtension.lowercased() == "html"
+        case "kerry": return url.path.hasPrefix("/products/") && url.path.split(separator: "/").count == 2
+        case "лукойл": return url.path.folded.contains("/products/productcard/")
         default: return url.path.split(separator: "/").count == 1
         }
     }
@@ -80,20 +100,40 @@ public struct SourceSite: Sendable {
         SourceSite(brand: "sintec", root: "https://sinteclubricants.ru", seeds: ["/catalog/antifrizy/sintec_multifreeze/"]),
         SourceSite(brand: "lavr", root: "https://lavr.ru", seeds: [
             "/production/dvigatel-i-sistemy-avtomobilya/sistema-vpryska/promyvka-inzhektornykh-sistem-lavr-ml101-1000ml/"]),
-        SourceSite(brand: "вмп-авто", root: "https://smazka.ru", seeds: ["/shop/mc-1000/"])
+        SourceSite(brand: "вмп-авто", root: "https://smazka.ru", seeds: ["/shop/mc-1000/"]),
+        SourceSite(brand: "av steel", root: "https://avsteel.ru", seeds: [], searchPath: "/search/"),
+        SourceSite(brand: "avs", root: "https://avs-auto.ru", seeds: []),
+        SourceSite(brand: "zic", root: "https://zicoil.ru", seeds: ["/products/sinteticheskie/zic-x9-5W-30.html"]),
+        SourceSite(brand: "kerry", root: "https://kerry.ru", seeds: [], textIndexPath: "/llms-full.txt"),
+        SourceSite(brand: "лукойл", root: "https://lukoil-masla.ru", seeds: [
+            "/ru/products/ProductCard/lukoil-genesis-armortech-5w-40"],
+            entryPaths: ["/ru/products/ForPassengerCars/motornye-masla/genesis"])
     ]
 }
 
 public actor SourceFinder {
     public let client: HTTPClient
     private var indexes: [String: [URL]] = [:]
+    private var policies: [String: RobotsPolicy] = [:]
+    private var textIndexes: [String: [SourceRecord]] = [:]
     private let cache: URL
     public init(cache: URL, client: HTTPClient = HTTPClient()) {
         self.cache = cache; self.client = client
     }
     public func find(_ product: Product) async throws -> [URL] {
-        guard let site = SourceSite.all.first(where: { $0.brand == product.brand.folded }) else {
+        guard let site = SourceSite.all.first(where: { $0.matchesBrand(product.brand) }) else {
             throw CardsError.invalid("Для бренда \(product.brand.isEmpty ? "без названия" : product.brand) автоматический источник пока не настроен. Откройте поиск или укажите страницу.")
+        }
+        if site.searchPath != nil {
+            let found = try await search(site, product: product)
+            if !found.isEmpty { return found }
+        }
+        if site.textIndexPath != nil {
+            let records = try await textIndex(site)
+            let exact = records.filter {
+                !$0.article.isEmpty && $0.article.compactIdentifier == product.article.compactIdentifier
+            }
+            if !exact.isEmpty { return exact.compactMap { URL(string: $0.url) } }
         }
         let urls = try await index(site).filter { site.isProductPage($0) }
         var ranked: [(url: URL, score: Int)] = []
@@ -108,15 +148,43 @@ public actor SourceFinder {
         return ranked.prefix(4).map { $0.url }
     }
     public func candidate(_ url: URL, product: Product) async throws -> Candidate {
-        try await checkRobots(url)
-        return try HTML.candidate(from: await client.text(url), url: url, product: product)
+        return try HTML.candidate(from: await cachedPublicText(url), url: url, product: product)
     }
-    private func checkRobots(_ url: URL) async throws {
+    func publicText(_ url: URL) async throws -> String {
+        try await checkRobots(url)
+        return try await client.text(url)
+    }
+    func cachedPublicText(_ url: URL) async throws -> String {
+        let file = cache.appendingPathComponent(Digest.hex(Data(url.absoluteString.utf8)) + ".page")
+        if let date = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+           Date().timeIntervalSince(date) < 24 * 3600, let text = try? String(contentsOf: file, encoding: .utf8) {
+            return text
+        }
+        let text = try await publicText(url)
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file, options: .atomic)
+        return text
+    }
+    private func textIndex(_ site: SourceSite) async throws -> [SourceRecord] {
+        if let known = textIndexes[site.root] { return known }
+        guard let path = site.textIndexPath, let url = URL(string: site.root + path) else { return [] }
+        let text = try await cachedPublicText(url)
+        let result = SourceRecord.markdown(text).filter {
+            guard let link = URL(string: $0.url) else { return false }
+            return site.owns(link) && site.isProductPage(link)
+        }
+        textIndexes[site.root] = result
+        return result
+    }
+    private func policy(_ url: URL) async throws -> RobotsPolicy {
         guard let root = URL(string: "/", relativeTo: url)?.absoluteURL,
-              let robotsURL = URL(string: "robots.txt", relativeTo: root)?.absoluteURL else { return }
+              let robotsURL = URL(string: "robots.txt", relativeTo: root)?.absoluteURL else { return RobotsPolicy("") }
+        if let known = policies[robotsURL.absoluteString] { return known }
         let file = cache.appendingPathComponent(Digest.hex(Data(robotsURL.absoluteString.utf8)) + ".robots")
         var robots: String
-        if let data = try? Data(contentsOf: file), let cached = String(data: data, encoding: .utf8) { robots = cached }
+        if let date = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+           Date().timeIntervalSince(date) < 24 * 3600,
+           let data = try? Data(contentsOf: file), let cached = String(data: data, encoding: .utf8) { robots = cached }
         else {
             do { robots = try await client.text(robotsURL) }
             catch {
@@ -126,19 +194,14 @@ public actor SourceFinder {
             try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
             try Data(robots.utf8).write(to: file, options: .atomic)
         }
-        var applies = false
-        for raw in robots.components(separatedBy: .newlines) {
-            let line = raw.components(separatedBy: "#").first!.trimmingCharacters(in: .whitespaces)
-            if line.lowercased().hasPrefix("user-agent:") {
-                let value = line.dropFirst(11).trimmingCharacters(in: .whitespaces).lowercased()
-                applies = value == "*" || value.contains("productcards")
-            }
-            if applies && line.lowercased().hasPrefix("disallow:") {
-                let path = line.dropFirst(9).trimmingCharacters(in: .whitespaces)
-                if !path.isEmpty && !path.contains("*") && url.path.hasPrefix(path) {
-                    throw CardsError.invalid("Источник ограничивает автоматическое чтение этого раздела. Используйте ручной подбор.")
-                }
-            }
+        let result = RobotsPolicy(robots)
+        policies[robotsURL.absoluteString] = result
+        if let host = url.host { await client.setMinimumDelay(result.crawlDelay, host: host) }
+        return result
+    }
+    private func checkRobots(_ url: URL) async throws {
+        guard try await policy(url).allows(url) else {
+            throw CardsError.invalid("Источник ограничивает автоматическое чтение этого раздела. Используйте ручной подбор.")
         }
     }
     private func index(_ site: SourceSite) async throws -> [URL] {
@@ -151,9 +214,11 @@ public actor SourceFinder {
             let result = strings.compactMap(URL.init(string:)); indexes[site.root] = result; return result
         }
         var result = site.seeds.compactMap { URL(string: site.root + $0) }
-        var queue = [URL(string: site.root + "/sitemap.xml")!]
+        let base = URL(string: site.root)!
+        let advertised = try await policy(base).sitemaps.compactMap(URL.init(string:)).filter(site.owns)
+        var queue = advertised.isEmpty ? [URL(string: site.root + "/sitemap.xml")!] : advertised
         var visited = Set<String>(); var failures: [String] = []
-        while !queue.isEmpty && visited.count < 8 && result.count < 20_000 {
+        while !queue.isEmpty && visited.count < 16 && result.count < 25_000 {
             let url = queue.removeFirst()
             if !visited.insert(url.absoluteString).inserted { continue }
             do {
@@ -161,12 +226,22 @@ public actor SourceFinder {
                 let xml = try await client.text(url)
                 for loc in xml.matches(#"(?is)<loc\b[^>]*>.*?</loc>"#) {
                     let text = HTML.plain(loc)
-                    guard let found = URL(string: text), found.host == URL(string: site.root)?.host else { continue }
+                    guard var components = URLComponents(string: text),
+                          let original = components.url, site.owns(original) else { continue }
+                    components.scheme = "https"
+                    guard let found = components.url else { continue }
                     if found.path.hasSuffix(".xml") { queue.append(found) }
                     else if !found.path.hasSuffix(".jpg") && !found.path.hasSuffix(".png") { result.append(found) }
                 }
             } catch is CancellationError { throw CancellationError() }
             catch { failures.append(error.localizedDescription) }
+        }
+        for path in site.entryPaths {
+            let url = URL(string: site.root + path)!
+            try await checkRobots(url)
+            let html = try await client.text(url)
+            result += SourceRecord.links(in: html, base: url).compactMap { URL(string: $0.url) }
+                .filter { site.owns($0) && site.isProductPage($0) }
         }
         // Curated public pages remain useful when sitemap access is unavailable.
         if result.isEmpty { throw CardsError.invalid(failures.joined(separator: "\n")) }

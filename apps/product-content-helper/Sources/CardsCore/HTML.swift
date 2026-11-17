@@ -68,10 +68,17 @@ public enum HTML {
             if let object = value as? [String: Any], let name = object["name"] as? String { return plain(name) }
             return nil
         }
-        let title = plain((object["name"] as? String) ?? meta["og:title"]
+        var title = plain((object["name"] as? String) ?? meta["og:title"]
                           ?? capture("<h1[^>]*>(.*?)</h1>", in: html)
                           ?? capture("<title[^>]*>(.*?)</title>", in: html) ?? "")
         guard !title.isEmpty else { throw CardsError.invalid("Страница не содержит названия товара.") }
+        let volumeNames = Set(["объем", "объём", "фасовка"].map(\.folded))
+        let properties = object["additionalProperty"] as? [[String: Any]] ?? []
+        if title.folded.matches(#"\d+(?:[.,]\d+)?\s*(?:мл|л|кг|г|ml|l|kg|g)\b"#).isEmpty,
+           let volume = properties.first(where: { volumeNames.contains(($0["name"] as? String ?? "").folded) })?["value"] as? String,
+           !volume.folded.matches(#"\d+(?:[.,]\d+)?\s*(?:мл|л|кг|г|ml|l|kg|g)\b"#).isEmpty {
+            title += " — " + plain(volume)
+        }
         var imageStrings: [String] = []
         func addImages(_ value: Any?) {
             if let string = value as? String { imageStrings.append(string) }
@@ -79,34 +86,52 @@ public enum HTML {
             else if let dict = value as? [String: Any] { addImages(dict["url"] ?? dict["contentUrl"]) }
         }
         addImages(object["image"]); addImages(meta["og:image"])
+        let primaryStrings = imageStrings
+        imageStrings = []
         // Gallery images are candidates, never silently selected as the product's photo.
         for tag in html.matches(#"(?s)<img\b[^>]*>"#) {
             let a = attributes(tag)
-            if let src = a["data-src"] ?? a["src"] {
+            if let src = a["data-src"] ?? a["data-lazy-src"] ?? a["data-original"] ?? a["src"] {
                 let lower = src.lowercased()
                 if !["logo", "banner", "icon", "pixel", ".svg", "1x1", "counter", "captcha"]
                     .contains(where: lower.contains) { imageStrings.append(src) }
             }
         }
-        var seen = Set<String>()
-        let images = imageStrings.compactMap { URL(string: HTML.decode($0), relativeTo: url)?.absoluteURL }
-            .filter { $0.scheme == "https" && ["jpg", "jpeg", "png"].contains($0.pathExtension.lowercased())
-                && seen.insert($0.absoluteString).inserted }
-            .prefix(24).map(\.absoluteString)
+        func validImages(_ strings: [String]) -> [String] {
+            var seen = Set<String>()
+            let urls = strings.compactMap { URL(string: HTML.decode($0), relativeTo: url)?.absoluteURL }
+                .filter { link in
+                    link.scheme == "https" && ["jpg", "jpeg", "png", "webp"].contains(link.pathExtension.lowercased()) &&
+                    !["logo", "logotype", "banner", "empty_basket", "my_ozon", "counter", "captcha"]
+                        .contains(where: link.absoluteString.lowercased().contains) &&
+                    seen.insert(link.absoluteString).inserted
+                }
+            let originals = Set(urls.filter { !$0.path.contains("/resize_cache/") }
+                .map { ($0.host ?? "") + "|" + $0.lastPathComponent })
+            return urls.filter {
+                !$0.path.contains("/resize_cache/") || !originals.contains(($0.host ?? "") + "|" + $0.lastPathComponent)
+            }.prefix(24).map(\.absoluteString)
+        }
+        let primaryImages = validImages(primaryStrings)
+        let images = primaryImages.isEmpty ? validImages(imageStrings) : primaryImages
         let pageText = plain(html)
-        let rawArticle = (object["sku"] as? String) ?? (object["mpn"] as? String)
+        let details = sourceDetails(html, url: url, product: product)
+        let rawArticle = details.article ?? (object["sku"] as? String) ?? (object["mpn"] as? String)
+            ?? capture(#"<[^>]+itemprop\s*=\s*['"]sku['"][^>]*>(.*?)</"#, in: html).map(plain)
             ?? capture(#"Короткий\s+артикул:\s*([A-Za-zА-Яа-я0-9_-]+)"#, in: pageText)
             ?? capture(#"Артикул:\s*([A-Za-zА-Яа-я0-9_-]+)"#, in: pageText) ?? ""
         let article = rawArticle.contains(where: \.isNumber) ? rawArticle : ""
-        let rawDescription = plain((object["description"] as? String) ?? meta["description"] ?? meta["og:description"] ?? "")
+        let rawDescription = plain(details.description ?? (object["description"] as? String)
+            ?? capture(#"<(?:div|section)[^>]*itemprop\s*=\s*['"]description['"][^>]*>(.*?)</(?:div|section)>"#, in: html)
+            ?? meta["description"] ?? meta["og:description"] ?? "")
         var lines = ["Товар: \(product.name)."]
         if !product.article.isEmpty { lines.append("Артикул: \(product.article).") }
         if !rawDescription.isEmpty {
             let summary = String(rawDescription.prefix(580))
             lines.append(summary)
         }
-        if product.name.folded.contains("на розлив") {
-            lines.append("Продажа на розлив. Единицу продажи сверить с наименованием и учетом.")
+        if product.isBulk {
+            lines.append("Продажа на розлив. Цена за 1 литр; 1 шт. в учете = 1 л.")
         }
         // The manufacturer instruction for Ln2001 requires an external flushing
         // station. Preserve this restriction even when it is absent from SEO metadata.
@@ -119,8 +144,8 @@ public enum HTML {
         }
         lines.append("Состояние: новый.")
         var warnings = Identity.warnings(product: product, title: title, article: article)
-        if product.name.folded.contains("на розлив") {
-            warnings.append("Для розлива используйте свое фото. Заводская канистра не подтверждает способ продажи.")
+        if product.isBulk {
+            warnings.append("Товар продается на розлив: 1 шт. = 1 л. Фото заводской тары требует отдельной сверки способа продажи.")
         }
         if rawDescription.isEmpty { warnings.append("На странице не найдено структурированное описание. Дополните текст по первоисточнику.") }
         if images.isEmpty { warnings.append("Изображения не найдены в HTML. Добавьте фото вручную.") }
@@ -133,6 +158,33 @@ public enum HTML {
                          fetchedAt: ISO8601DateFormatter().string(from: Date()),
                          manufacturer: entityName(object["manufacturer"]),
                          country: entityName(object["countryOfOrigin"]), brand: entityName(object["brand"]))
+    }
+
+    private static func sourceDetails(_ html: String, url: URL, product: Product) -> (article: String?, description: String?) {
+        let host = (url.host ?? "").replacingOccurrences(of: "www.", with: "")
+        if host == "avsteel.ru" {
+            let pattern = #"<div[^>]*class=['"][^'"]*catalog-element-properties-detail-item-name[^'"]*['"][^>]*>(.*?)</div>.*?<div[^>]*class=['"][^'"]*catalog-element-properties-detail-item-value[^'"]*['"][^>]*>(.*?)</div>"#
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive, .dotMatchesLineSeparators]) else { return (nil, nil) }
+            var article: String?; var facts: [String] = []
+            for match in regex.matches(in: html, range: NSRange(html.startIndex..., in: html)) {
+                guard let a = Range(match.range(at: 1), in: html), let b = Range(match.range(at: 2), in: html) else { continue }
+                let name = plain(String(html[a])); let value = plain(String(html[b]))
+                if name.folded == "артикул" { article = value }
+                else if !name.isEmpty && !value.isEmpty { facts.append("\(name): \(value).") }
+            }
+            return (article, facts.isEmpty ? nil : facts.prefix(6).joined(separator: " "))
+        }
+        if host == "avs-auto.ru" {
+            let description = capture(#"<div[^>]*class=['"][^'"]*page-product_description characteristics left[^'"]*['"][^>]*>(.*?)<div\b"#, in: html).map(plain)
+            return (nil, description)
+        }
+        if host == "zicoil.ru" {
+            let description = capture(#"<div[^>]*class=['"]scd-text['"][^>]*>.*?<p[^>]*>(.*?)</p>"#, in: html).map(plain)
+            let labels = html.matches(#"(?is)<span[^>]*class=['"]scd-si-descr['"][^>]*>.*?</span>"#).map(plain)
+            let article = labels.first { $0.compactIdentifier == product.article.compactIdentifier && !$0.isBlank }
+            return (article, description)
+        }
+        return (nil, nil)
     }
 }
 
@@ -176,20 +228,33 @@ public enum Identity {
            Set(sourcePackages.map(\.compactIdentifier)).isDisjoint(with: localPackages.map(\.compactIdentifier)) {
             result.append("Фасовка заголовка отличается от карточки 1С.")
         }
+        let temperature = #"-\s*\d{1,3}\s*°?\s*[cс]\b"#
+        let localTemperature = product.name.folded.matches(temperature).map { $0.replacingOccurrences(of: "с", with: "c").compactIdentifier }
+        let sourceTemperature = title.folded.matches(temperature).map { $0.replacingOccurrences(of: "с", with: "c").compactIdentifier }
+        if !localTemperature.isEmpty, !sourceTemperature.isEmpty,
+           Set(localTemperature).isDisjoint(with: sourceTemperature) {
+            result.append("Температурный показатель отличается от карточки 1С. Не подтверждайте характеристики без сверки.")
+        }
         return result
     }
     public static func score(product: Product, url: URL) -> Int {
         let text = (url.lastPathComponent.removingPercentEncoding ?? url.lastPathComponent).folded
         let tokens = tokens(product.name, brand: product.brand)
         let words = Set(text.matches(#"[\p{L}\p{N}]+"#))
-        let specifications = Set(["api", "acea", "sn", "sl", "sp", "sm", "cf", "plus", "ilsac", "a5", "b5"])
+        let specifications = Set(["api", "acea", "sn", "sl", "sp", "sm", "cf", "plus", "ilsac", "sq", "gf"])
         let anchors = tokens.map { $0 == "мс" ? "mc" : $0 }.filter {
-            !specifications.contains($0) && $0.matches(#"^g\d+$"#).isEmpty &&
+            !specifications.contains($0) && $0.matches(#"^(?:g|[abc])\d+$"#).isEmpty &&
             (!$0.matches(#"[a-z]"#).isEmpty || $0.allSatisfy(\.isNumber))
         }
         let article = product.article.compactIdentifier
         let articleMatches = article.count > 3 && text.compactIdentifier.contains(article)
         guard articleMatches || !anchors.isEmpty && anchors.allSatisfy({ words.contains($0) }) else { return 0 }
+        for (russian, english) in [("красный", "red"), ("зеленый", "green"), ("синий", "blue"), ("желтый", "yellow"), ("розовый", "pink")] {
+            if product.name.folded.contains(russian.folded) {
+                let others = Set(["red", "green", "blue", "yellow", "pink"]).subtracting([english])
+                if !words.isDisjoint(with: others) { return 0 }
+            }
+        }
         let viscosityPattern = #"\d{1,2}\s*w\s*[- ]?\s*\d{2}"#
         let localViscosity = product.name.folded.matches(viscosityPattern).map(\.compactIdentifier)
         let sourceViscosity = text.matches(viscosityPattern).map(\.compactIdentifier)

@@ -4,7 +4,7 @@
 
 Сборка из корня:
 
-    python3 tools/build_product_cards.py --output dist/product-content-helper/0.1.0-dev
+    python3 tools/build_product_cards.py --output dist/product-content-helper/0.2.0-dev
 
 Автономные проверки после сборки:
 
@@ -12,4 +12,4 @@
 
 cards-tool читает каталог, сопоставляет согласованные выгрузки и проверяет источники, не подключаясь к 1С.
 
-[Архитектура](../../docs/extensions/product-content-helper.md), [инструкция](../../docs/install/product-content-helper-0.1.0-dev.md).
+[Архитектура](../../docs/extensions/product-content-helper.md), [инструкция](../../docs/install/product-content-helper-0.2.0-dev.md).

@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,6 +11,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = re.search(r'let value = "([^"]+)"', (ROOT / "apps/product-content-helper/Sources/CardsCore/AppVersion.swift").read_text()).group(1)
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -20,6 +22,9 @@ def main():
     args = parser.parse_args()
     out = args.output.resolve()
     app = out / "Карточки 1С.app"
+    archive_name = f"Карточки-1С-{VERSION}.zip"
+    if (out / "manifest.json").exists() and json.loads((out / "manifest.json").read_text())["version"] != VERSION:
+        raise RuntimeError("Use a separate output directory for a new version")
     status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
                             capture_output=True, text=True, check=True).stdout
     if status.strip():
@@ -34,7 +39,8 @@ def main():
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
     checks = subprocess.run([str(ROOT / "apps/product-content-helper/.build/release/cards-checks")],
                             capture_output=True, text=True, check=True).stdout
-    if "Проверок: 22, ошибок: 0." not in checks:
+    summary = re.search(r"Проверок: (\d+), ошибок: 0\.", checks)
+    if not summary or int(summary.group(1)) == 0 or f"Версия: {VERSION}" not in checks:
         raise RuntimeError("Unexpected native checks result")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
                             capture_output=True, text=True, check=True).stdout.strip()
@@ -43,12 +49,12 @@ def main():
         "# Обработка 1С\n\nИсходники кандидата, не готовая EPF. Порядок сборки и испытаний — в ../Инструкция.md.\n",
         encoding="utf-8")
     for src, dst in [
-        ("docs/install/product-content-helper-0.1.0-dev.md", "Инструкция.md"),
+        (f"docs/install/product-content-helper-{VERSION}.md", "Инструкция.md"),
         ("docs/extensions/product-content-helper.md", "Архитектура.md"),
-        ("docs/testing/product-content-helper-0.1.0-dev.md", "Проверки.md")
+        (f"docs/testing/product-content-helper-{VERSION}.md", "Проверки.md")
     ]:
         content = (ROOT / src).read_text(encoding="utf-8")
-        content = content.replace("../install/product-content-helper-0.1.0-dev.md", "Инструкция.md")
+        content = content.replace(f"../install/product-content-helper-{VERSION}.md", "Инструкция.md")
         (out / dst).write_text(content, encoding="utf-8")
     source = out / "source"
     ignore = shutil.ignore_patterns(".build", ".swiftpm", ".DS_Store", "__pycache__")
@@ -58,21 +64,22 @@ def main():
         target = source / "tools" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / "tools" / name, target)
-    for name in ["docs/install/product-content-helper-0.1.0-dev.md", "docs/extensions/product-content-helper.md",
-                 "docs/testing/product-content-helper-0.1.0-dev.md"]:
+    for name in [f"docs/install/product-content-helper-{VERSION}.md", "docs/extensions/product-content-helper.md",
+                 f"docs/testing/product-content-helper-{VERSION}.md"]:
         target = source / name; target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, target)
     (out / "native-checks.txt").write_text(checks, encoding="utf-8")
     manifest = {
         "name": "Карточки 1С",
-        "version": "0.1.0-dev",
+        "version": VERSION,
         "status": "candidate",
         "source_commit": commit,
         "platform": "macOS Apple Silicon",
         "minimum_target_macos": "13.0",
         "tested_macos": "26.6.2",
-        "native_checks_passed": 22,
+        "native_checks_passed": int(summary.group(1)),
         "one_c": {
+            "source_version": "0.1.0-dev",
             "platform": "8.3.22.1750",
             "configuration": "УТ 11.5.12.64",
             "compatibility": "8.3.17",
@@ -85,12 +92,12 @@ def main():
         "original_workbooks_included": False
     }
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    excluded = {"Карточки-1С-0.1.0-dev.zip", "SHA256SUMS", "ARCHIVE_SHA256SUMS"}
+    excluded = {archive_name, "SHA256SUMS", "ARCHIVE_SHA256SUMS"}
     files = sorted((p for p in out.rglob("*") if p.is_file() and p.name not in excluded), key=lambda p: p.relative_to(out).as_posix())
     if any(p.is_symlink() for p in files):
         raise RuntimeError("Unexpected symlink in package")
     (out / "SHA256SUMS").write_text("".join(f"{sha(p)}  {p.relative_to(out).as_posix()}\n" for p in files), encoding="utf-8")
-    archive = out / "Карточки-1С-0.1.0-dev.zip"
+    archive = out / archive_name
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as stream:
         for p in files + [out / "SHA256SUMS"]:
             stream.write(p, p.relative_to(out).as_posix())

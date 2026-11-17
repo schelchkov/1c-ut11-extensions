@@ -43,15 +43,32 @@ public enum Assets {
               width > 0, height > 0, width <= 12_000, height <= 12_000, width * height <= 40_000_000 else {
             throw CardsError.invalid("Нужен корректный JPG/PNG до 8 МБ и 40 мегапикселей.")
         }
-        let isPNG = data.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        var storedData = data
+        var isPNG = data.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
         let isJPEG = data.starts(with: [0xFF, 0xD8, 0xFF])
-        guard isPNG || isJPEG else { throw CardsError.invalid("Для 1С используйте JPG или PNG. Другие форматы пока не поддерживаются.") }
-        let hash = Digest.hex(data); let ext = isPNG ? "png" : "jpg"
+        let isWebP = data.starts(with: [0x52, 0x49, 0x46, 0x46]) && data.count > 12 &&
+            data[8..<12].elementsEqual([0x57, 0x45, 0x42, 0x50])
+        guard isPNG || isJPEG || isWebP else { throw CardsError.invalid("Поддержаны JPG, PNG и WebP. Для 1С WebP преобразуется локально.") }
+        if isWebP {
+            isPNG = properties[kCGImagePropertyHasAlpha as String] as? Bool == true
+            let result = NSMutableData()
+            let type = isPNG ? "public.png" : "public.jpeg"
+            guard let image = CGImageSourceCreateImageAtIndex(imageSource, 0, nil),
+                  let destination = CGImageDestinationCreateWithData(result, type as CFString, 1, nil) else {
+                throw CardsError.invalid("Не удалось преобразовать фотографию WebP.")
+            }
+            CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+            guard CGImageDestinationFinalize(destination), result.length <= 8_000_000 else {
+                throw CardsError.invalid("Не удалось подготовить JPG/PNG до 8 МБ.")
+            }
+            storedData = result as Data
+        }
+        let hash = Digest.hex(storedData); let ext = isPNG ? "png" : "jpg"
         let fileName = hash + "." + ext
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try data.write(to: directory.appendingPathComponent(fileName), options: .atomic)
+        try storedData.write(to: directory.appendingPathComponent(fileName), options: .atomic)
         return ImageAsset(id: hash, fileName: fileName, sha256: hash, sourceURL: source,
-                          mime: isPNG ? "image/png" : "image/jpeg", bytes: data.count)
+                          mime: isPNG ? "image/png" : "image/jpeg", bytes: storedData.count)
     }
 }
 

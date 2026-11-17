@@ -24,7 +24,7 @@
 
 ## Материалы
 
-В ветке codex/product-content-helper разрабатывается **помощник заполнения карточек 0.1.0-dev**: приложение macOS и внешняя обработка в исходниках. [Устройство](docs/extensions/product-content-helper.md), [проверка](docs/install/product-content-helper-0.1.0-dev.md). Это не проверенный выпуск из реестра выше.
+В ветке codex/product-content-helper разрабатывается **помощник заполнения карточек 0.2.0-dev**: приложение macOS и внешняя обработка в исходниках. [Устройство](docs/extensions/product-content-helper.md), [проверка](docs/install/product-content-helper-0.2.0-dev.md). Это не проверенный выпуск из реестра выше.
 
 - [Инструкции проекта](AGENTS.md).
 - [Подтвержденные условия и открытые вопросы](docs/project-context.md).

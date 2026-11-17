@@ -29,7 +29,7 @@ struct MainView: View {
     var body: some View {
         VStack(spacing: 0) {
             HSplitView {
-                sidebar.frame(minWidth: 170, idealWidth: 190, maxWidth: 240)
+                sidebar.frame(minWidth: 190, idealWidth: 220, maxWidth: 280)
                 productList.frame(minWidth: 320, idealWidth: 380)
                 Group {
                     if let state = store.selectedState { DetailView(state: state).id(state.id) }
@@ -41,7 +41,7 @@ struct MainView: View {
                 if store.busy { ProgressView().controlSize(.small); Button("Остановить", action: store.stop) }
                 Text(store.message).font(.caption).lineLimit(2).textSelection(.enabled)
                 Spacer()
-                Text("Локальный проект · 0.1.0-dev").font(.caption).foregroundStyle(.secondary)
+                Text("Локальный проект · \(AppVersion.value)").font(.caption).foregroundStyle(.secondary)
             }.padding(.horizontal, 16).padding(.vertical, 10).background(.bar)
         }
         .toolbar {
@@ -62,6 +62,7 @@ struct MainView: View {
                     .disabled(store.pendingCount == 0 || store.busy)
             }
         }
+        .onChange(of: store.brand) { _ in store.selected = store.filtered.first?.id }
         .alert("Требуется внимание", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
             Button("Понятно") { store.error = nil }
         } message: { Text(store.error ?? "") }
@@ -82,6 +83,21 @@ struct MainView: View {
             }.pickerStyle(.radioGroup).padding(.horizontal, 16)
             Divider()
             Text("БРЕНД").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 16)
+            HStack(spacing: 5) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Найти бренд", text: $store.brandQuery).textFieldStyle(.plain)
+                if !store.brandQuery.isEmpty {
+                    Button { store.brandQuery = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                }
+            }.padding(7).background(.background, in: RoundedRectangle(cornerRadius: 7)).padding(.horizontal, 12)
+            if !store.brand.isEmpty {
+                HStack {
+                    Text(store.brand).font(.caption).lineLimit(1)
+                    Spacer()
+                    Button("Сбросить") { store.brand = "" }.controlSize(.small)
+                }.padding(.horizontal, 16)
+            }
             List(selection: $store.brand) {
                 Text("Все бренды").tag("")
                 ForEach(store.brands, id: \.self) { Text($0).tag($0) }
@@ -176,6 +192,10 @@ struct DetailView: View {
                     }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
                 }
+                if p.isBulk {
+                    Label("Продажа на розлив: 1 шт. = 1 л. Остаток указан в литрах.", systemImage: "drop")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 HStack {
                     Button("Найти автоматически") { store.startSearch(ids: [state.id]) }.disabled(store.busy)
                     Button("Поиск в браузере") { store.webSearch(p) }
@@ -205,11 +225,13 @@ struct DetailView: View {
                         }
                         if let url = URL(string: candidate.url) { Link("Открыть страницу товара", destination: url) }
                         ForEach(candidate.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.orange) }
-                        if !p.name.folded.contains("на розлив") {
-                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                                ForEach(Array(candidate.images.prefix(6)), id: \.self) { url in
-                                    RemotePhoto(address: url, productId: state.id)
-                                }
+                        if p.isBulk {
+                            Text("Фото производителя показаны для сверки товара. Проверьте, что выбранное изображение корректно отражает продажу на розлив.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                            ForEach(Array(candidate.images.prefix(6)), id: \.self) { url in
+                                RemotePhoto(address: url, productId: state.id)
                             }
                         }
                     }.padding(14).background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
@@ -327,7 +349,7 @@ struct RemotePhoto: View {
     let productId: String
     @State private var asset: ImageAsset?
     @State private var problem: String?
-    @State private var loading = false
+    @State private var loading = true
     var body: some View {
         VStack(spacing: 7) {
             if let asset {
@@ -336,22 +358,26 @@ struct RemotePhoto: View {
             } else if loading {
                 ProgressView().frame(height: 112)
             } else {
-                Button {
-                    loading = true
-                    Task {
-                        defer { loading = false }
-                        do {
-                            guard let url = URL(string: address) else { throw CardsError.invalid("Некорректный адрес фото.") }
-                            let (data, _) = try await store.client.data(url, limit: 8_000_000)
-                            asset = try Assets.store(data, source: address, directory: store.assets)
-                        } catch { problem = error.localizedDescription }
-                    }
-                } label: {
-                    VStack(spacing: 8) { Image(systemName: "photo").font(.title2); Text("Посмотреть").font(.caption) }
-                        .frame(maxWidth: .infinity).frame(height: 112)
-                }.buttonStyle(.borderless)
+                VStack(spacing: 8) {
+                    Image(systemName: "photo").font(.title2)
+                    Button("Повторить") { Task { await load() } }.controlSize(.small)
+                }.frame(maxWidth: .infinity).frame(height: 112)
             }
             if let problem { Text(problem).font(.caption2).foregroundStyle(.orange).lineLimit(3) }
         }.padding(7).background(.background, in: RoundedRectangle(cornerRadius: 8))
+            .task(id: address) { await load() }
+    }
+    @MainActor private func load() async {
+        guard asset == nil else { return }
+        loading = true; problem = nil
+        defer { loading = false }
+        do {
+            let downloaded = try await store.preview(address)
+            try Task.checkCancellation()
+            asset = downloaded
+        } catch is CancellationError {
+        } catch {
+            if !Task.isCancelled { problem = error.localizedDescription }
+        }
     }
 }

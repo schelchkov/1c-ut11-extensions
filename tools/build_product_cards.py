@@ -4,15 +4,18 @@ import argparse
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "apps/product-content-helper"
+VERSION = re.search(r'let value = "([^"]+)"', (PACKAGE / "Sources/CardsCore/AppVersion.swift").read_text()).group(1)
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--bundle-id", default="ru.local.product-cards")
     args = parser.parse_args()
     cache = PACKAGE / ".build/module-cache"
     cache.mkdir(parents=True, exist_ok=True)
@@ -30,14 +33,14 @@ def main():
     (binary_dir / "ProductCards").chmod(0o755)
     info = {
         "CFBundleExecutable": "ProductCards",
-        "CFBundleIdentifier": "ru.local.product-cards",
+        "CFBundleIdentifier": args.bundle_id,
         "CFBundleName": "Карточки 1С",
         "CFBundleDisplayName": "Карточки 1С",
         "CFBundleDevelopmentRegion": "ru",
         "CFBundleLocalizations": ["ru"],
         "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "0.1.0",
-        "CFBundleVersion": "1",
+        "CFBundleShortVersionString": VERSION.split("-")[0],
+        "CFBundleVersion": "2",
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "Локальный помощник для УТ 11.5",

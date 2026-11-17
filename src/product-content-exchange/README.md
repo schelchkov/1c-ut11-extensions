@@ -10,4 +10,4 @@ build-test.ps1 запускает сборку в Конфигураторе ч�
 
 **EPF не собрана, BSL в платформе не проверен.** Статическая сверка не заменяет компиляцию и испытание записи.
 
-[Инструкция](../../docs/install/product-content-helper-0.1.0-dev.md).
+[Инструкция](../../docs/install/product-content-helper-0.2.0-dev.md).

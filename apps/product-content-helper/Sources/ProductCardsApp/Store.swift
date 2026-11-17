@@ -9,12 +9,15 @@ final class WorkspaceStore: ObservableObject {
     @Published var selected: String?
     @Published var query = ""
     @Published var brand = ""
+    @Published var brandQuery = ""
     @Published var filter = "Все"
     @Published var message = "Импортируйте каталог 1С или Excel, чтобы начать."
     @Published var error: String?
     @Published var busy = false
     @Published var batchCount = 20
     private var job: Task<Void, Never>?
+    private var previewAssets: [String: ImageAsset] = [:]
+    private var previewJobs: [String: Task<ImageAsset, Error>] = [:]
     let home: URL
     let assets: URL
     let finder: SourceFinder
@@ -29,25 +32,29 @@ final class WorkspaceStore: ObservableObject {
         finder = SourceFinder(cache: home.appendingPathComponent("sources", isDirectory: true), client: client)
         do {
             try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+            if let data = try? Data(contentsOf: home.appendingPathComponent("preview-cache.json")),
+               let cached = try? JSONCodec.decode([String: ImageAsset].self, from: data) { previewAssets = cached }
             let file = home.appendingPathComponent("workspace.json")
             if FileManager.default.fileExists(atPath: file.path) {
-                var restored = try JSONCodec.decode(Workspace.self, from: Data(contentsOf: file))
+                let original = try Data(contentsOf: file)
+                var restored = try JSONCodec.decode(Workspace.self, from: original)
                 try restored.catalog.validate()
-                if restored.engineVersion != 2 {
-                    for i in restored.states.indices where !restored.states[i].candidates.isEmpty {
-                        restored.states[i].draft.approval = nil
-                        restored.states[i].draft.confirmedAt = nil
-                        restored.states[i].notes.append("Обновлены правила сопоставления. Повторите подбор и подтверждение.")
-                    }
-                    restored.engineVersion = 2
+                let changed = restored.engineVersion != 3
+                let backup = home.appendingPathComponent("workspace.before-0.2.0.json")
+                if changed && !FileManager.default.fileExists(atPath: backup.path) {
+                    try original.write(to: backup, options: .atomic)
                 }
+                restored.upgradeRules()
                 workspace = restored; selected = restored.states.first?.id
                 message = "Продолжена сохраненная работа. \(restored.states.count) товаров."
+                if changed { save() }
             }
         } catch { self.error = "Не удалось открыть сохраненный проект: \(error.localizedDescription)" }
     }
     var brands: [String] {
-        Array(Set(workspace?.states.map { $0.product.brand }.filter { !$0.isEmpty } ?? [])).sorted()
+        let words = brandQuery.folded.split(whereSeparator: \.isWhitespace)
+        return Array(Set(workspace?.states.map { $0.product.brand }.filter { !$0.isEmpty } ?? []))
+            .filter { name in words.allSatisfy { name.folded.contains($0) } }.sorted()
     }
     var filtered: [ProductState] {
         let states = workspace?.states ?? []
@@ -118,7 +125,7 @@ final class WorkspaceStore: ObservableObject {
                     }
                 }
             }
-            workspace = next; selected = next.states.first?.id; brand = ""; filter = "Все"; query = ""
+            workspace = next; selected = next.states.first?.id; brand = ""; brandQuery = ""; filter = "Все"; query = ""
             message = "Импортировано \(next.states.count) товаров. " +
                 (catalog.sourceId.isEmpty ? "Excel: подбор доступен, для записи потребуется JSON из 1С." : "Каталог с идентификаторами 1С.")
             save()
@@ -210,6 +217,24 @@ final class WorkspaceStore: ObservableObject {
                 state.draft.images.append(asset)
             }
         }
+    }
+    func preview(_ address: String) async throws -> ImageAsset {
+        if let asset = previewAssets[address],
+           FileManager.default.fileExists(atPath: assets.appendingPathComponent(asset.fileName).path) {
+            return asset
+        }
+        if let running = previewJobs[address] { return try await running.value }
+        let task = Task { () throws -> ImageAsset in
+            guard let url = URL(string: address) else { throw CardsError.invalid("Некорректный адрес фото.") }
+            let (data, _) = try await client.data(url, limit: 8_000_000)
+            return try Assets.store(data, source: address, directory: assets)
+        }
+        previewJobs[address] = task
+        defer { previewJobs[address] = nil }
+        let asset = try await task.value
+        previewAssets[address] = asset
+        try JSONCodec.encode(previewAssets).write(to: home.appendingPathComponent("preview-cache.json"), options: .atomic)
+        return asset
     }
     func ownPhoto(_ id: String) {
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.jpeg, .png]; panel.allowsMultipleSelection = true

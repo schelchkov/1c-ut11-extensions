@@ -15,6 +15,7 @@ public struct ReferenceOption: Codable, Identifiable, Hashable {
 }
 
 public struct Product: Codable, Identifiable, Equatable {
+    public var isBulk: Bool { !name.folded.matches(#"\bна\s+р[оа]злив\b"#).isEmpty }
     public var id: String
     public var code: String
     public var name: String
@@ -191,7 +192,7 @@ public struct ProductState: Codable, Identifiable {
 }
 
 public struct Workspace: Codable {
-    public var engineVersion: Int? = 2
+    public var engineVersion: Int? = 3
     public var catalog: Catalog
     public var states: [ProductState]
     public init(catalog: Catalog) {
@@ -205,6 +206,23 @@ public struct Workspace: Codable {
                 states[i].notes.append("Бренд и артикул повторяются у другой карточки. Проверьте серию товара.")
             }
         }
+    }
+    public mutating func upgradeRules() {
+        guard engineVersion != 3 else { return }
+        for i in states.indices {
+            if (engineVersion ?? 0) < 2 && !states[i].candidates.isEmpty {
+                states[i].draft.approval = nil; states[i].draft.confirmedAt = nil
+                states[i].notes.append("Обновлены правила сопоставления. Повторите подбор и подтверждение.")
+            }
+            if states[i].product.isBulk {
+                states[i].draft.description = states[i].draft.description.replacingOccurrences(
+                    of: "Продажа на розлив. Единицу продажи сверить с наименованием и учетом.",
+                    with: "Продажа на розлив. Цена за 1 литр; 1 шт. в учете = 1 л.")
+                states[i].draft.approval = nil; states[i].draft.confirmedAt = nil
+                states[i].notes.append("Подтверждено правило для розлива: 1 шт. = 1 л. Проверьте обновленный текст.")
+            }
+        }
+        engineVersion = 3
     }
 }
 
