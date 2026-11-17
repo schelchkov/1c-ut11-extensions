@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Package the already-built candidate and verify hashes after extracting its ZIP."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    out = args.output.resolve()
+    app = out / "Карточки 1С.app"
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
+                            capture_output=True, text=True, check=True).stdout
+    if status.strip():
+        raise RuntimeError("Commit the candidate source before packaging")
+    # Finder may decorate our generated bundle between building and packaging.
+    # Keep quarantine/security attributes intact; remove only decorative metadata.
+    for path in [app, *app.rglob("*")]:
+        attributes = subprocess.run(["/usr/bin/xattr", str(path)], capture_output=True, text=True, check=True).stdout.splitlines()
+        for attribute in ("com.apple.FinderInfo", "com.apple.ResourceFork"):
+            if attribute in attributes:
+                subprocess.run(["/usr/bin/xattr", "-d", attribute, str(path)], check=True)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+    checks = subprocess.run([str(ROOT / "apps/product-content-helper/.build/release/cards-checks")],
+                            capture_output=True, text=True, check=True).stdout
+    if "Проверок: 22, ошибок: 0." not in checks:
+        raise RuntimeError("Unexpected native checks result")
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
+                            capture_output=True, text=True, check=True).stdout.strip()
+    shutil.copytree(ROOT / "src/product-content-exchange", out / "1c-exchange", dirs_exist_ok=True)
+    (out / "1c-exchange/README.md").write_text(
+        "# Обработка 1С\n\nИсходники кандидата, не готовая EPF. Порядок сборки и испытаний — в ../Инструкция.md.\n",
+        encoding="utf-8")
+    for src, dst in [
+        ("docs/install/product-content-helper-0.1.0-dev.md", "Инструкция.md"),
+        ("docs/extensions/product-content-helper.md", "Архитектура.md"),
+        ("docs/testing/product-content-helper-0.1.0-dev.md", "Проверки.md")
+    ]:
+        content = (ROOT / src).read_text(encoding="utf-8")
+        content = content.replace("../install/product-content-helper-0.1.0-dev.md", "Инструкция.md")
+        (out / dst).write_text(content, encoding="utf-8")
+    source = out / "source"
+    ignore = shutil.ignore_patterns(".build", ".swiftpm", ".DS_Store", "__pycache__")
+    for name in ["apps/product-content-helper", "src/product-content-exchange"]:
+        shutil.copytree(ROOT / name, source / name, dirs_exist_ok=True, ignore=ignore)
+    for name in ["build_product_cards.py", "prepare_product_exchange.py", "audit_product_exchange.py", "package_product_cards.py"]:
+        target = source / "tools" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "tools" / name, target)
+    for name in ["docs/install/product-content-helper-0.1.0-dev.md", "docs/extensions/product-content-helper.md",
+                 "docs/testing/product-content-helper-0.1.0-dev.md"]:
+        target = source / name; target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, target)
+    (out / "native-checks.txt").write_text(checks, encoding="utf-8")
+    manifest = {
+        "name": "Карточки 1С",
+        "version": "0.1.0-dev",
+        "status": "candidate",
+        "source_commit": commit,
+        "platform": "macOS Apple Silicon",
+        "minimum_target_macos": "13.0",
+        "tested_macos": "26.6.2",
+        "native_checks_passed": 22,
+        "one_c": {
+            "platform": "8.3.22.1750",
+            "configuration": "УТ 11.5.12.64",
+            "compatibility": "8.3.17",
+            "epf_built": False,
+            "bsl_compiled": False,
+            "tested_in_infobase": False
+        },
+        "application_binary_sha256": sha(app / "Contents/MacOS/ProductCards"),
+        "runtime_dependencies": [],
+        "original_workbooks_included": False
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    excluded = {"Карточки-1С-0.1.0-dev.zip", "SHA256SUMS", "ARCHIVE_SHA256SUMS"}
+    files = sorted((p for p in out.rglob("*") if p.is_file() and p.name not in excluded), key=lambda p: p.relative_to(out).as_posix())
+    if any(p.is_symlink() for p in files):
+        raise RuntimeError("Unexpected symlink in package")
+    (out / "SHA256SUMS").write_text("".join(f"{sha(p)}  {p.relative_to(out).as_posix()}\n" for p in files), encoding="utf-8")
+    archive = out / "Карточки-1С-0.1.0-dev.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as stream:
+        for p in files + [out / "SHA256SUMS"]:
+            stream.write(p, p.relative_to(out).as_posix())
+    with zipfile.ZipFile(archive) as stream:
+        info = stream.getinfo("Карточки 1С.app/Contents/MacOS/ProductCards")
+        if not ((info.external_attr >> 16) & 0o111):
+            raise RuntimeError("Application executable permission lost in ZIP")
+    with tempfile.TemporaryDirectory(prefix="product-cards-package-") as folder:
+        extracted = Path(folder)
+        with zipfile.ZipFile(archive) as stream:
+            if stream.testzip() is not None:
+                raise RuntimeError("ZIP CRC failed")
+            stream.extractall(extracted)
+        for p in files:
+            if sha(p) != sha(extracted / p.relative_to(out)):
+                raise RuntimeError(f"Hash mismatch: {p.name}")
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", str(extracted / app.name)], check=True)
+    (out / "ARCHIVE_SHA256SUMS").write_text(f"{sha(archive)}  {archive.name}\n", encoding="utf-8")
+    print(json.dumps({"archive": str(archive), "bytes": archive.stat().st_size,
+                      "sha256": sha(archive), "files_verified": len(files),
+                      "epf_built": False}, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()
