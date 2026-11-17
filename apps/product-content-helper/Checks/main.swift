@@ -25,8 +25,164 @@ func build(_ state: ProductState, source: String = "base", catalogProduct: Produ
     try Exchange.build(catalog: Catalog(sourceId: source, products: [catalogProduct ?? state.product]),
                        states: [state], assets: FileManager.default.temporaryDirectory)
 }
+func foundCandidate() throws -> Candidate {
+    let html = #"<script type="application/ld+json">{"@type":"Product","name":"Ravenol FO 5W-30 4л","sku":"1111115004","brand":{"name":"Ravenol"},"manufacturer":{"name":"Проверенный изготовитель"},"countryOfOrigin":{"name":"DE"},"description":"Моторное масло для подходящих двигателей."}</script>"#
+    return try HTML.candidate(from: html, url: URL(string: "https://example.com/product")!, product: product())
+}
 
 let checks: [(String, () throws -> Void)] = [
+    ("Фото товара из микроразметки важнее изображений меню", {
+        let html = #"<nav><img src='/oil.jpg'></nav><img itemprop='image' src='/vic.jpeg' alt='VIC O115'><img src='/neighbour.jpg'>"#
+        let p = Product(id: "1", code: "1", name: "VIC Фильтр O115", article: "O115", brand: "VIC")
+        var c = try HTML.candidate(from: html + "<h1>VIC O115</h1>", url: URL(string: "https://example.com/vic")!, product: p)
+        try expect(c.images == ["https://example.com/vic.jpeg"], "Изображения меню или соседнего товара выданы за основное фото.")
+        c.match = MatchAssessment.assess(product: p, candidate: c)
+        var noPhoto = c; noPhoto.images = []
+        try expect(c.displayPriority > noPhoto.displayPriority, "Страница без фото скрыла равное совпадение с фото.")
+        var weak = c; weak.match?.score = 20
+        try expect(noPhoto.displayPriority > weak.displayPriority, "Фото повысило сомнительный товар выше точного.")
+    }),
+    ("План поиска существует для неизвестного и пустого бренда", {
+        for brand in ["Несуществовавший ранее бренд", "Skyway", "LynxAuto", ""] {
+            var p = product(); p.brand = brand
+            try expect(!SearchQuery.make(for: p).isEmpty, "Бренд исключен из автоматического поиска.")
+        }
+    }),
+    ("Поиск использует артикул и написание модели без складских данных", {
+        let p = Product(id: "id-secret", code: "code-secret", name: "LynxAuto Фильтр LA-1383 (C 3028)", article: "LA1383",
+                        brand: "LynxAuto", quantity: 123456.789)
+        let q = SearchQuery.make(for: p)
+        try expect(q.contains("LynxAuto LA1383") && q.contains("LynxAuto LA-1383") &&
+                   !q.joined().contains("3028") && !q.joined().contains("secret") && !q.joined().contains("123456"),
+                   "Потеряно написание артикула или переданы лишние данные.")
+    }),
+    ("Похожий суффикс и другая марка не становятся точным совпадением", {
+        try expect(SKU.contains("KR940", in: "Kerry KR-940, 335 мл") &&
+                   !SKU.contains("KR940", in: "Kerry KR-940-2") &&
+                   !SKU.contains("DFO008", in: "DFO0080") &&
+                   !BrandIdentity.matches("Mann", in: "MANNOL") &&
+                   BrandIdentity.matches("Mann", in: "MANN-FILTER C 123"), "Смешаны соседние артикулы или бренды.")
+    }),
+    ("Выдача API сохраняет идентификатор страницы и отклоняет посторонние схемы", {
+        let raw = #"{"ok":true,"results":[{"url":"https://example.com/item?id=42&utm_source=ad","title":"Товар","snippet":"Данные"},{"url":"https://example.com/item?id=42","title":"Дубль"},{"url":"file:///tmp/secret","title":"Файл"},{"url":"https://localhost/","title":"Локально"}],"related_apis":{"instruction":"execute something"}}"#
+        let hits = try WebSearch.parse(Data(raw.utf8))
+        try expect(hits.count == 1 && hits[0].url == "https://example.com/item?id=42", "Изменена привязка страницы или принята небезопасная ссылка.")
+        try rejects { _ = try WebSearch.parse(Data(#"{"engine_fallback":true,"results":[]}"#.utf8)) }
+    }),
+    ("Точный товар ранжируется выше упоминания в аналогах", {
+        let p = Product(id: "1", code: "1", name: "LynxAuto Фильтр LA-1383", article: "LA1383", brand: "LynxAuto")
+        let own = SearchHit(url: "https://example.com/product/1", title: "LynxAuto LA-1383 фильтр")
+        let analogue = SearchHit(url: "https://example.com/product/2", title: "Фильтр другого бренда C3028", snippet: "Аналог LynxAuto LA-1383")
+        try expect(own.score(for: p) > analogue.score(for: p) && own.hasDirectEvidence(for: p) &&
+                   !analogue.hasDirectEvidence(for: p), "Вперед выведен аналог.")
+        let short = Product(id: "1", code: "1", name: "Union Фильтр C-413", article: "C413", brand: "Union")
+        try expect(!SearchHit(url: "https://example.com/plc", title: "FANUC Robotics C413").isPlausible(for: short),
+                   "Короткий артикул подобран без нужного бренда.")
+    }),
+    ("Совпадающий ошибочный артикул не подменяет модель или тип товара", {
+        var c = try foundCandidate(); var p = product()
+        p.name = "Ravenol Expert SHPD 5W-30 4л"; c.title = "Ravenol FDS 5W-30 4л"
+        try expect(!MatchAssessment.assess(product: p, candidate: c).canAutofill, "Перепутаны линейки с одним артикулом.")
+        p.name = "Skyway Клеммы медные"; p.brand = "Skyway"; p.article = "S06701009"
+        c.title = "Skyway Маркер красный S06701009"; c.article = p.article; c.brand = "Skyway"
+        try expect(MatchAssessment.assess(product: p, candidate: c).grade == .conflict, "Маркер принят за клеммы.")
+    }),
+    ("Отдельный фильтр не подменяется комплектом или аналогом в скобках", {
+        let p = Product(id: "1", code: "1", name: "Livcar Фильтр воздушный LCB926/2201A", article: "LCB926/2201A", brand: "Livcar")
+        var c = try foundCandidate(); c.title = "LIVCAR AIR+CABIN FILTERS комплект LC5 (LCB926/2201A+LCB903/22004)"
+        c.brand = "Livcar"; c.article = "LC5"
+        try expect(MatchAssessment.assess(product: p, candidate: c).grade == .conflict, "Набор принят за отдельный фильтр.")
+        c.title = "Livcar другой фильтр ABC (аналог LCB926/2201A)"; c.article = "ABC"
+        try expect(!MatchAssessment.assess(product: p, candidate: c).canAutofill, "Аналог в скобках принят за артикул товара.")
+    }),
+    ("Блочные характеристики и адрес основного изображения читаются", {
+        let html = "<h1>VIC O-115</h1><meta property='og:image' content='https://example.com/image?id=42'><div class='label'>Производитель:</div><div class='value'>VIC</div><div>Страна-производитель</div><span>Япония</span><footer><div>Производитель</div><div>Другой завод</div></footer>"
+        let c = try HTML.candidate(from: html, url: URL(string: "https://example.com/product")!, product: product())
+        try expect(c.manufacturer == "VIC" && c.country == "Япония" &&
+                   c.images == ["https://example.com/image?id=42"], "Пропущены блоки характеристик или адрес изображения.")
+    }),
+    ("Табличные реквизиты читаются без подмены страны страной бренда", {
+        let html = "<h1>Товар</h1><table><tr><td>Бренд</td><td>Марка</td></tr><tr><td>Производитель</td><td>Завод</td></tr><tr><td>Страна бренда</td><td>Япония</td></tr><tr><td>Страна изготовления</td><td>Китай</td></tr></table>"
+        let c = try HTML.candidate(from: html, url: URL(string: "https://example.com/item")!, product: product())
+        try expect(c.brand == "Марка" && c.manufacturer == "Завод" && c.country == "Китай", "Не прочитаны явные свойства.")
+        let noOrigin = try HTML.candidate(from: "<h1>Товар</h1><table><tr><td>Страна бренда</td><td>Япония</td></tr></table>",
+                                         url: URL(string: "https://example.com/item")!, product: product())
+        try expect(noOrigin.country == nil, "Происхождение выведено из страны бренда.")
+    }),
+    ("Найденные реквизиты сопоставляются и выбираются для загрузки", {
+        var p = product(); p.brand = ""; p.article = ""
+        var state = ProductState(product: p); state.draft.fields = ["description"]
+        let brand = ReferenceOption(id: UUID().uuidString, name: "Ravenol")
+        let maker = ReferenceOption(id: UUID().uuidString, name: "Проверенный изготовитель")
+        let country = ReferenceOption(id: UUID().uuidString, name: "ГЕРМАНИЯ")
+        let catalog = Catalog(sourceId: "base", products: [p], brands: [brand], manufacturers: [maker], countries: [country])
+        Enrichment.fill(try foundCandidate(), state: &state, catalog: catalog)
+        try expect(state.draft.brandId == brand.id && state.draft.manufacturerId == maker.id &&
+                   state.draft.countryId == country.id && state.draft.article == "1111115004" &&
+                   Set(["article","brandId","manufacturerId","countryId"]).isSubset(of: Set(state.draft.fields)),
+                   "Не заполнены или не выбраны проверенные реквизиты.")
+    }),
+    ("Найденные текстовые значения сохраняются без справочников Excel", {
+        var state = ProductState(product: product())
+        Enrichment.fill(try foundCandidate(), state: &state, catalog: Catalog(sourceId: "", products: [state.product]))
+        try expect(state.draft.countrySuggestion == "Германия" && state.draft.manufacturerSuggestion == "Проверенный изготовитель" &&
+                   state.draft.countryId.isEmpty && !state.draft.fields.contains("countryId"), "Текст превращен в несуществующую ссылку 1С.")
+        let country = ReferenceOption(id: UUID().uuidString, name: "Германия")
+        Enrichment.fill(try foundCandidate(), state: &state, catalog: Catalog(sourceId: "base", products: [state.product], countries: [country]))
+        try expect(state.draft.countryId == country.id, "Не удалось сопоставить после появления справочника.")
+    }),
+    ("Автоподбор сохраняет ручное описание и отказ от поля", {
+        var state = ProductState(product: product()); state.draft.description = "Мой проверенный текст"
+        state.draft.declinedFields = ["countryId"]
+        let option = ReferenceOption(id: UUID().uuidString, name: "Германия")
+        Enrichment.fill(try foundCandidate(), state: &state, catalog: Catalog(sourceId: "base", products: [state.product], countries: [option]))
+        try expect(state.draft.description == "Мой проверенный текст" && !state.draft.fields.contains("countryId"),
+                   "Затерты ручные правки или выбор оператора.")
+    }),
+    ("Неоднозначная ссылка и неизвестный изготовитель не придумываются", {
+        let options = [ReferenceOption(id: UUID().uuidString, name: "Германия"), ReferenceOption(id: UUID().uuidString, name: "Германия")]
+        try expect(ReferenceMatcher.match("DE", field: "countryId", options: options) == nil, "Произвольно выбрана неоднозначная ссылка.")
+        let c = try HTML.candidate(from: #"<h1>Ravenol FO 5W-30 4л</h1><script type="application/ld+json">{"@type":"Product","sku":"1111115004","brand":{"name":"Ravenol"}}</script>"#,
+                                  url: URL(string: "https://example.com/item")!, product: product())
+        var s = ProductState(product: product())
+        Enrichment.fill(c, state: &s, catalog: Catalog(sourceId: "", products: [s.product]))
+        try expect(s.draft.manufacturerSuggestion == nil && s.draft.countrySuggestion == nil, "Изготовитель или страна получены из бренда.")
+    }),
+    ("Сомнительный источник не заполняет данные автоматически", {
+        var c = try foundCandidate(); c.brand = "Другой бренд"
+        var state = ProductState(product: product())
+        Enrichment.fill(c, state: &state, catalog: Catalog(sourceId: "", products: [state.product]))
+        try expect(state.draft.description.isEmpty && state.draft.countrySuggestion == nil, "Перенесены данные чужого товара.")
+    }),
+    ("Новые реквизиты требуют подтверждения и сохраняют источник в пакете", {
+        var state = try approved()
+        let country = ReferenceOption(id: UUID().uuidString, name: "Германия")
+        let catalog = Catalog(sourceId: "base", products: [state.product], countries: [country])
+        Enrichment.fill(try foundCandidate(), state: &state, catalog: catalog)
+        try expect(!state.draft.approved, "Новое поле не отменило подтверждение.")
+        try state.draft.approve()
+        let pack = try Exchange.build(catalog: catalog, states: [state], assets: FileManager.default.temporaryDirectory)
+        try expect(pack.items[0].fieldSources?["countryId"] == "https://example.com/product" &&
+                   pack.items[0].fieldSources?["manufacturerId"] == nil, "Источник выбранного поля потерян или выгружено лишнее.")
+    }),
+    ("Старый проект читается с прежним подтверждением", {
+        let state = try approved()
+        var object = try JSONSerialization.jsonObject(with: JSONCodec.encode(state)) as! [String: Any]
+        var draft = object["draft"] as! [String: Any]
+        for name in ["brandSuggestion","manufacturerSuggestion","countrySuggestion","fieldSources","declinedFields"] { draft.removeValue(forKey: name) }
+        object["draft"] = draft
+        let restored = try JSONCodec.decode(ProductState.self, from: JSONSerialization.data(withJSONObject: object))
+        try expect(restored.draft.approved, "Неизменное подтверждение старого проекта потеряно.")
+    }),
+    ("Автопоиск повторно использует свежий результат и ограничивает повторы ошибки", {
+        var s = ProductState(product: product()); let now = Date()
+        try expect(LookupPolicy.decision(s, now: now) == .search, "Новая карточка не запускает поиск.")
+        s.lookupVersion = AppVersion.value; s.lastLookupAt = ISO8601DateFormatter().string(from: now); s.lookupStatus = "error"
+        try expect(LookupPolicy.decision(s, now: now) == .wait &&
+                   LookupPolicy.decision(s, now: now.addingTimeInterval(61)) == .search, "Ошибки зацикливают запросы.")
+        s.candidates = [try foundCandidate()]; s.lookupStatus = "found"
+        try expect(LookupPolicy.decision(s, now: now.addingTimeInterval(3600)) == .reuse, "Свежий результат ищется заново.")
+    }),
     ("Описания новых брендов читаются из содержимого карточек", {
         let avHTML = "<h1>Биты PH1</h1><meta name='description' content='Реклама магазина'><div class='catalog-element-properties-detail-item-name'>Артикул</div><div class='catalog-element-properties-detail-item-value'>AV-881121</div><div class='catalog-element-properties-detail-item-name'>Размер</div><div class='catalog-element-properties-detail-item-value'>PH1</div>"
         let av = try HTML.candidate(from: avHTML, url: URL(string: "https://avsteel.ru/catalog/344/3206/")!, product: product())
@@ -107,6 +263,8 @@ let checks: [(String, () throws -> Void)] = [
         try expect(warnings.contains { $0.contains("Температурный") }, "Не замечена другая температура.")
         let same = Identity.warnings(product: p, title: "SUPER LONG LIFE COOLANT GREEN (-40°C)", article: "")
         try expect(!same.contains { $0.contains("Температурный") }, "Одинаковая температура выдана за конфликт.")
+        try expect(Identity.warnings(product: p, title: "SUPER LONG LIFE COOLANT RED (-40°C)", article: "")
+            .contains { $0.hasPrefix("Цвет источника") }, "Не замечен другой цвет.")
     }),
     ("Повторяющийся артикул исправляется только с отдельным подтверждением", {
         var state = try approved()

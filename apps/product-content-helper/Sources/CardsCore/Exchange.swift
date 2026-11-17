@@ -13,6 +13,7 @@ public struct TransferImage: Codable {
     public var mime: String
     public var sha256: String
     public var base64: String
+    public var sourceURL: String? = nil
 }
 public struct ChangeItem: Codable {
     public var id: String
@@ -23,6 +24,7 @@ public struct ChangeItem: Codable {
     public var sourceURL: String
     public var confirmedAt: String
     public var articleCorrection: Bool
+    public var fieldSources: [String: String]? = nil
 }
 public struct ChangeEnvelope: Codable {
     public var format = "product-cards-changes"
@@ -131,7 +133,8 @@ public enum Exchange {
                     total += data.count
                     guard total <= 20_000_000 else { throw CardsError.invalid("Пакет больше 20 МБ изображений. Уменьшите количество карточек.") }
                     transfer.append(TransferImage(fileName: image.fileName, mime: image.mime,
-                                                  sha256: image.sha256, base64: data.base64EncodedString()))
+                                                  sha256: image.sha256, base64: data.base64EncodedString(),
+                                                  sourceURL: image.sourceURL))
                 }
             }
             let fields = PatchFields(
@@ -142,7 +145,8 @@ public enum Exchange {
                 countryId: d.fields.contains("countryId") ? d.countryId : nil)
             items.append(ChangeItem(id: p.id, code: p.code, baseline: p, fields: fields,
                                     images: transfer, sourceURL: d.sourceURL, confirmedAt: d.confirmedAt!,
-                                    articleCorrection: correctingArticle))
+                                    articleCorrection: correctingArticle,
+                                    fieldSources: d.fieldSources?.filter { d.fields.contains($0.key) }))
         }
         return ChangeEnvelope(sourceId: catalog.sourceId, catalogExportId: catalog.exportId, items: items)
     }

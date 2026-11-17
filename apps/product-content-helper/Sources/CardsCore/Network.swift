@@ -18,15 +18,13 @@ public actor HTTPClient {
     private var lastRequest: [String: Date] = [:]
     private var delays: [String: Double] = [:]
     public func setMinimumDelay(_ delay: Double, host: String) {
-        let old = delays[host] ?? 1.1
         delays[host] = max(1.1, delay)
-        if delay > old, let next = lastRequest[host] { lastRequest[host] = next.addingTimeInterval(delay - old) }
     }
-    public init() {
+    public init(timeout: TimeInterval = 22) {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 22; config.timeoutIntervalForResource = 40
+        config.timeoutIntervalForRequest = timeout; config.timeoutIntervalForResource = max(timeout, timeout * 1.8)
         config.httpCookieAcceptPolicy = .never; config.httpShouldSetCookies = false
-        config.httpAdditionalHeaders = ["User-Agent": "ProductCardsLocal/0.2 (+manual product review)",
+        config.httpAdditionalHeaders = ["User-Agent": "ProductCardsLocal/0.3 (+manual product review)",
                                         "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.5"]
         session = URLSession(configuration: config)
     }
@@ -34,10 +32,16 @@ public actor HTTPClient {
         try PublicURL.validate(url)
         try Task.checkCancellation()
         let host = url.host!.lowercased()
-        let slot = max(lastRequest[host] ?? Date(), Date())
-        lastRequest[host] = slot.addingTimeInterval(delays[host] ?? 1.1)
-        let wait = slot.timeIntervalSinceNow
-        if wait > 0 { try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
+        // A cancelled selection must not reserve a future request slot.
+        // Recheck after each suspension because the actor can serve another page.
+        while let previous = lastRequest[host] {
+            let wait = previous.addingTimeInterval(delays[host] ?? 1.1).timeIntervalSinceNow
+            if wait <= 0 { break }
+            try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            try Task.checkCancellation()
+        }
+        try Task.checkCancellation()
+        lastRequest[host] = Date()
         var request = URLRequest(url: url); request.cachePolicy = .returnCacheDataElseLoad
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw CardsError.invalid("Некорректный ответ сайта.") }
@@ -117,13 +121,87 @@ public actor SourceFinder {
     private var policies: [String: RobotsPolicy] = [:]
     private var textIndexes: [String: [SourceRecord]] = [:]
     private let cache: URL
+    private let webSearch: WebSearch
     public init(cache: URL, client: HTTPClient = HTTPClient()) {
-        self.cache = cache; self.client = client
+        self.cache = cache; self.client = client; self.webSearch = WebSearch(cache: cache.appendingPathComponent("search"))
     }
     public func find(_ product: Product) async throws -> [URL] {
-        guard let site = SourceSite.all.first(where: { $0.matchesBrand(product.brand) }) else {
-            throw CardsError.invalid("Для бренда \(product.brand.isEmpty ? "без названия" : product.brand) автоматический источник пока не настроен. Откройте поиск или укажите страницу.")
+        try await recommendations(product).compactMap { URL(string: $0.url) }
+    }
+    public func recommendations(_ product: Product,
+                                onFound: (@Sendable (Candidate) async -> Void)? = nil) async throws -> [Candidate] {
+        var candidates: [Candidate] = []; var errors: [String] = []
+        var seen = Set<String>()
+        if let site = SourceSite.all.first(where: { $0.matchesBrand(product.brand) }) {
+            do {
+                for url in try await catalogURLs(product, site: site).prefix(2) {
+                    try Task.checkCancellation()
+                    if !seen.insert(url.absoluteString).inserted { continue }
+                    var found = try await candidate(url, product: product)
+                    found.match = MatchAssessment.assess(product: product, candidate: found)
+                    candidates.append(found)
+                    try Task.checkCancellation()
+                    await onFound?(found)
+                    if found.match?.canAutofill == true { break }
+                }
+            } catch is CancellationError { throw CancellationError() }
+            catch { errors.append(error.localizedDescription) }
         }
+        // Search is available for every brand, including blank brands and those
+        // without an individual catalogue adapter.
+        let needsMore = candidates.first(where: { $0.match?.canAutofill == true }).map {
+            ($0.manufacturer ?? "").isBlank || ($0.country ?? "").isBlank
+        } ?? true
+        if needsMore {
+            let queries = SearchQuery.make(for: product)
+            var pageBudget = 6
+            func enough() -> Bool {
+                let strong = candidates.filter { $0.match?.canAutofill == true }
+                let complete = strong.contains { !($0.manufacturer ?? "").isBlank } &&
+                    strong.contains { !($0.country ?? "").isBlank }
+                return complete || strong.count >= 2
+            }
+            for (queryIndex, query) in queries.enumerated() {
+                try Task.checkCancellation()
+                if pageBudget == 0 { break }
+                do {
+                    let hits = try await webSearch.results(query: query, russianOnly: queryIndex == 0).sorted {
+                        let a = $0.score(for: product), b = $1.score(for: product)
+                        return a == b ? $0.url < $1.url : a > b
+                    }
+                    var attempts = 0
+                    let direct = hits.filter { $0.hasDirectEvidence(for: product) }
+                    let choices = direct.isEmpty && queryIndex == queries.count - 1 ? hits : direct
+                    for hit in choices where hit.isPlausible(for: product) {
+                        guard attempts < 4 else { break }
+                        guard pageBudget > 0 else { break }
+                        guard seen.insert(hit.url).inserted, let url = URL(string: hit.url) else { continue }
+                        attempts += 1; pageBudget -= 1
+                        do {
+                            var found = try await candidate(url, product: product)
+                            found.match = MatchAssessment.assess(product: product, candidate: found)
+                            candidates.append(found)
+                            try Task.checkCancellation()
+                            await onFound?(found)
+                            if enough() { break }
+                        } catch is CancellationError { throw CancellationError() }
+                        catch { errors.append(error.localizedDescription) }
+                    }
+                    if enough() { break }
+                } catch is CancellationError { throw CancellationError() }
+                catch { errors.append(error.localizedDescription) }
+            }
+        }
+        if candidates.isEmpty && !errors.isEmpty {
+            throw CardsError.invalid("Поиск не завершен: " + errors.prefix(2).joined(separator: " "))
+        }
+        // Prefer a page with a product photo when identity confidence is equal.
+        return candidates.enumerated().sorted {
+            let a = $0.element.displayPriority, b = $1.element.displayPriority
+            return a == b ? $0.offset < $1.offset : a > b
+        }.prefix(4).map(\.element)
+    }
+    private func catalogURLs(_ product: Product, site: SourceSite) async throws -> [URL] {
         if site.searchPath != nil {
             let found = try await search(site, product: product)
             if !found.isEmpty { return found }
@@ -148,7 +226,13 @@ public actor SourceFinder {
         return ranked.prefix(4).map { $0.url }
     }
     public func candidate(_ url: URL, product: Product) async throws -> Candidate {
-        return try HTML.candidate(from: await cachedPublicText(url), url: url, product: product)
+        var result = try HTML.candidate(from: await cachedPublicText(url), url: url, product: product)
+        if (result.brand ?? "").isBlank,
+           SourceSite.all.contains(where: { $0.owns(url) && $0.matchesBrand(product.brand) }) {
+            result.brand = product.brand
+        }
+        result.match = MatchAssessment.assess(product: product, candidate: result)
+        return result
     }
     func publicText(_ url: URL) async throws -> String {
         try await checkRobots(url)

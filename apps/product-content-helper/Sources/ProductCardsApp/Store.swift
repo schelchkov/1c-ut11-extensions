@@ -16,6 +16,9 @@ final class WorkspaceStore: ObservableObject {
     @Published var busy = false
     @Published var batchCount = 20
     private var job: Task<Void, Never>?
+    private var jobToken: UUID?
+    private var automaticProduct: String?
+    private var pendingAutomatic: String?
     private var previewAssets: [String: ImageAsset] = [:]
     private var previewJobs: [String: Task<ImageAsset, Error>] = [:]
     let home: URL
@@ -106,6 +109,7 @@ final class WorkspaceStore: ObservableObject {
         loadCatalog(url)
     }
     func loadCatalog(_ url: URL) {
+        cancelLookup()
         do {
             let catalog = try url.pathExtension.lowercased() == "xlsx" ? ExcelImport.catalog(from: url)
                 : JSONCodec.decode(Catalog.self, from: Data(contentsOf: url))
@@ -146,61 +150,147 @@ final class WorkspaceStore: ObservableObject {
         } catch { self.error = error.localizedDescription }
     }
     func startSearch(ids: [String]) {
+        if automaticProduct != nil { cancelLookup() }
         guard !busy else { return }
         busy = true; error = nil
+        let token = UUID(); jobToken = token
         job = Task {
+            defer { finishLookup(token) }
             var done = 0
             for id in ids {
                 if Task.isCancelled { break }
                 guard let p = workspace?.states.first(where: { $0.id == id })?.product else { continue }
                 message = "Подбор \(done + 1) из \(ids.count): \(p.name)"
                 do {
-                    let urls = try await finder.find(p)
-                    guard let first = urls.first else { throw CardsError.invalid("Точная страница не найдена. Откройте поиск или укажите адрес.") }
-                    let candidate = try await finder.candidate(first, product: p)
-                    addCandidate(candidate, to: id)
+                    try await lookup(id)
                 } catch is CancellationError { break }
-                catch { modify(id) { $0.notes = $0.notes.filter { !$0.hasPrefix("Поиск:") } + ["Поиск: \(error.localizedDescription)"] } }
+                catch { recordLookupError(id, error) }
                 done += 1
             }
-            message = Task.isCancelled ? "Подбор остановлен. Прогресс сохранен." : "Подбор завершен: \(done) товаров. Проверьте результаты."
-            busy = false
+            if jobToken == token {
+                message = Task.isCancelled ? "Подбор остановлен. Прогресс сохранен." : "Подбор завершен: \(done) товаров. Проверьте результаты."
+            }
         }
     }
+    func cardOpened(_ id: String) {
+        if automaticProduct != nil { cancelLookup() }
+        guard let current = workspace?.states.first(where: { $0.id == id }) else { return }
+        if busy { pendingAutomatic = id; return }
+        if !current.candidates.isEmpty {
+            let catalog = workspace!.catalog
+            var filled = current
+            for candidate in current.candidates { Enrichment.fill(candidate, state: &filled, catalog: catalog) }
+            if filled.draft != current.draft { modify(id) { $0.draft = filled.draft } }
+        }
+        guard LookupPolicy.decision(current) == .search else { return }
+        let token = UUID(); jobToken = token; automaticProduct = id; busy = true
+        job = Task {
+            defer { finishLookup(token) }
+            do {
+                try await Task.sleep(nanoseconds: 250_000_000)
+                try Task.checkCancellation()
+                guard selected == id else { return }
+                message = "Автоматический подбор: \(current.product.name)"
+                try await lookup(id)
+                if jobToken == token {
+                    let found = workspace?.states.first { $0.id == id }?.lookupStatus == "found"
+                    message = found ? "Подбор завершен. Проверьте найденные данные." : "Требуется сверка результата: точное совпадение пока не подтверждено."
+                }
+            } catch is CancellationError {
+                if jobToken == token { message = "Автоматический подбор остановлен." }
+            } catch {
+                if jobToken == token {
+                    recordLookupError(id, error)
+                    message = "Не удалось подобрать точную карточку. Можно повторить поиск или указать страницу."
+                }
+            }
+        }
+    }
+    func cardClosed(_ id: String) {
+        if automaticProduct == id { cancelLookup() }
+    }
+    private func lookup(_ id: String) async throws {
+        guard let product = workspace?.states.first(where: { $0.id == id })?.product,
+              let exportId = workspace?.catalog.exportId else { return }
+        let token = jobToken
+        let candidates = try await finder.recommendations(product, onFound: { [weak self] candidate in
+            await self?.receivePartial(candidate, id: id, exportId: exportId, token: token)
+        })
+        try Task.checkCancellation()
+        guard workspace?.catalog.exportId == exportId else { return }
+        let catalog = workspace!.catalog
+        modify(id) { state in
+            state.lookupVersion = AppVersion.value
+            state.lastLookupAt = ISO8601DateFormatter().string(from: Date())
+            state.lookupStatus = candidates.contains { $0.match?.canAutofill == true } ? "found" : "review"
+            state.notes.removeAll { $0.hasPrefix("Поиск:") }
+            if candidates.isEmpty {
+                state.lookupStatus = "not_found"
+                state.notes.append("Поиск: надежное совпадение не найдено. Уточните артикул или укажите страницу.")
+            } else {
+                state.candidates = candidates
+                for candidate in candidates { Enrichment.fill(candidate, state: &state, catalog: catalog) }
+            }
+        }
+    }
+    private func receivePartial(_ candidate: Candidate, id: String, exportId: String, token: UUID?) {
+        guard !Task.isCancelled, jobToken == token, workspace?.catalog.exportId == exportId,
+              let catalog = workspace?.catalog else { return }
+        modify(id) { state in
+            state.candidates.removeAll { $0.url == candidate.url }
+            let index = state.candidates.firstIndex { $0.displayPriority < candidate.displayPriority }
+                ?? state.candidates.endIndex
+            state.candidates.insert(candidate, at: index)
+            Enrichment.fill(candidate, state: &state, catalog: catalog)
+        }
+    }
+    private func recordLookupError(_ id: String, _ error: Error) {
+        modify(id) {
+            $0.lookupVersion = AppVersion.value; $0.lastLookupAt = ISO8601DateFormatter().string(from: Date())
+            $0.lookupStatus = "error"
+            $0.notes.removeAll { $0.hasPrefix("Поиск:") }
+            $0.notes.append("Поиск: \(error.localizedDescription)")
+        }
+    }
+    private func finishLookup(_ token: UUID) {
+        guard jobToken == token else { return }
+        jobToken = nil; busy = false; automaticProduct = nil
+        if let next = pendingAutomatic, next == selected {
+            pendingAutomatic = nil; cardOpened(next)
+        }
+    }
+    private func cancelLookup() {
+        job?.cancel(); jobToken = nil; automaticProduct = nil; pendingAutomatic = nil; busy = false
+    }
     func loadPage(_ address: String, id: String) {
+        if automaticProduct != nil { cancelLookup() }
         guard !busy, let p = workspace?.states.first(where: { $0.id == id })?.product,
               let url = URL(string: address) else { error = "Укажите корректный адрес страницы."; return }
         busy = true
+        let token = UUID(); jobToken = token
         job = Task {
-            defer { busy = false }
+            defer { finishLookup(token) }
             do {
                 let candidate = try await finder.candidate(url, product: p)
+                try Task.checkCancellation()
                 addCandidate(candidate, to: id); message = "Страница прочитана. Выберите фото и проверьте описание."
-            } catch { self.error = error.localizedDescription }
+            } catch {
+                if !Task.isCancelled { self.error = error.localizedDescription }
+            }
         }
     }
     func addCandidate(_ candidate: Candidate, to id: String) {
-        func referenceId(_ value: String?, _ options: [ReferenceOption]) -> String? {
-            guard let value, !value.isBlank else { return nil }
-            let found = options.filter { $0.name.folded == value.folded }
-            return found.count == 1 ? found[0].id : nil
-        }
-        let brandId = referenceId(candidate.brand, workspace?.catalog.brands ?? [])
-        let manufacturerId = referenceId(candidate.manufacturer, workspace?.catalog.manufacturers ?? [])
-        let countryId = referenceId(candidate.country, workspace?.catalog.countries ?? [])
+        guard let catalog = workspace?.catalog else { return }
         modify(id) { state in
             state.candidates.removeAll { $0.url == candidate.url }; state.candidates.insert(candidate, at: 0)
-            state.draft.sourceURL = candidate.url; state.draft.sourceTitle = candidate.title
-            state.draft.description = candidate.description; state.draft.identityConfirmed = false
-            state.draft.articleCorrectionConfirmed = nil
-            state.draft.article = state.product.article.isEmpty ? candidate.article : state.product.article
-            if state.product.brandId.isEmpty, let brandId { state.draft.brandId = brandId }
-            if state.product.manufacturerId.isEmpty, let manufacturerId { state.draft.manufacturerId = manufacturerId }
-            if state.product.countryId.isEmpty, let countryId { state.draft.countryId = countryId }
-            if !state.product.description.isBlank { state.draft.fields.removeAll { $0 == "description" } }
+            Enrichment.fill(candidate, state: &state, catalog: catalog, explicitlyChosen: true)
         }
     }
-    func stop() { job?.cancel() }
+    func useCandidate(_ id: String) {
+        guard let c = workspace?.states.first(where: { $0.id == id })?.candidates.first else { return }
+        addCandidate(c, to: id)
+    }
+    func stop() { job?.cancel(); pendingAutomatic = nil }
     func approve(_ id: String) {
         guard let i = workspace?.states.firstIndex(where: { $0.id == id }) else { return }
         do {
@@ -215,6 +305,11 @@ final class WorkspaceStore: ObservableObject {
         modify(id) { state in
             if !state.draft.images.contains(where: { $0.sha256 == asset.sha256 }) && state.draft.images.count < 6 {
                 state.draft.images.append(asset)
+                if let source = state.candidates.first(where: { $0.images.contains(asset.sourceURL) }) {
+                    state.draft.sourceURL = source.url; state.draft.sourceTitle = source.title
+                    var sources = state.draft.fieldSources ?? [:]; sources["image"] = source.url
+                    state.draft.fieldSources = sources
+                }
             }
         }
     }

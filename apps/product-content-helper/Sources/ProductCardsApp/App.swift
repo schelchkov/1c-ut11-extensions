@@ -149,6 +149,7 @@ struct DetailView: View {
     @EnvironmentObject private var store: WorkspaceStore
     let state: ProductState
     @State private var address = ""
+    @State private var detailsExpanded = true
     private var current: ProductState { store.workspace?.states.first { $0.id == state.id } ?? state }
     private var p: Product { current.product }
     private var d: Draft { current.draft }
@@ -165,7 +166,10 @@ struct DetailView: View {
         Binding(get: { d.fields.contains(field) }, set: { checked in
             store.modify(state.id) {
                 $0.draft.fields.removeAll { $0 == field }
-                if checked { $0.draft.fields.append(field) }
+                var declined = $0.draft.declinedFields ?? []
+                declined.removeAll { $0 == field }
+                if checked { $0.draft.fields.append(field) } else { declined.append(field) }
+                $0.draft.declinedFields = declined.isEmpty ? nil : declined
             }
         })
     }
@@ -225,6 +229,12 @@ struct DetailView: View {
                         }
                         if let url = URL(string: candidate.url) { Link("Открыть страницу товара", destination: url) }
                         ForEach(candidate.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.orange) }
+                        if let match = candidate.match {
+                            ForEach(match.reasons, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
+                            if !match.canAutofill {
+                                Button("Использовать этот источник после сверки") { store.useCandidate(state.id) }
+                            }
+                        }
                         if p.isBulk {
                             Text("Фото производителя показаны для сверки товара. Проверьте, что выбранное изображение корректно отражает продажу на розлив.")
                                 .font(.caption).foregroundStyle(.secondary)
@@ -295,16 +305,19 @@ struct DetailView: View {
                             set: { value in store.modify(state.id) { $0.draft.articleCorrectionConfirmed = value } }))
                     }.padding(14).background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
                 }
-                DisclosureGroup("Недостающие реквизиты") {
+                DisclosureGroup("Недостающие реквизиты", isExpanded: $detailsExpanded) {
                     VStack(alignment: .leading, spacing: 12) {
                         if p.article.isBlank { HStack {
                             Toggle("Артикул", isOn: flag("article")).frame(width: 150, alignment: .leading).disabled(!p.article.isBlank)
                             TextField(p.article.isEmpty ? "Подтвержденный артикул" : p.article, text: text(\.article))
                                 .disabled(!p.article.isBlank).textFieldStyle(.roundedBorder)
                         } }
-                        referenceRow("Бренд", field: "brandId", key: \.brandId, options: store.workspace?.catalog.brands ?? [], existing: p.brandId)
-                        referenceRow("Изготовитель", field: "manufacturerId", key: \.manufacturerId, options: store.workspace?.catalog.manufacturers ?? [], existing: p.manufacturerId)
-                        referenceRow("Страна", field: "countryId", key: \.countryId, options: store.workspace?.catalog.countries ?? [], existing: p.countryId)
+                        referenceRow("Бренд", field: "brandId", key: \.brandId, nameKey: \.brandSuggestion,
+                                     options: store.workspace?.catalog.brands ?? [], existing: p.brandId, existingName: p.brand)
+                        referenceRow("Изготовитель", field: "manufacturerId", key: \.manufacturerId, nameKey: \.manufacturerSuggestion,
+                                     options: store.workspace?.catalog.manufacturers ?? [], existing: p.manufacturerId, existingName: p.manufacturer)
+                        referenceRow("Страна", field: "countryId", key: \.countryId, nameKey: \.countrySuggestion,
+                                     options: store.workspace?.catalog.countries ?? [], existing: p.countryId, existingName: p.country)
                         Text("Значения выбираются из справочников экспортированной базы. Новые элементы не создаются.")
                             .font(.caption).foregroundStyle(.secondary)
                     }.padding(.top, 10)
@@ -321,16 +334,43 @@ struct DetailView: View {
                 Text("Любое изменение выбранных полей или фотографий потребует нового подтверждения.")
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(22)
-        }
+        }.onAppear { store.cardOpened(state.id) }
+            .onDisappear { store.cardClosed(state.id) }
     }
     private func referenceRow(_ title: String, field: String, key: WritableKeyPath<Draft, String>,
-                              options: [ReferenceOption], existing: String) -> some View {
-        HStack {
-            Toggle(title, isOn: flag(field)).frame(width: 150, alignment: .leading).disabled(!existing.isEmpty)
-            Picker(title, selection: text(key)) {
-                Text("Не выбрано").tag("")
-                ForEach(options) { Text($0.name).tag($0.id) }
-            }.labelsHidden().disabled(!existing.isEmpty || options.isEmpty)
+                              nameKey: WritableKeyPath<Draft, String?>, options: [ReferenceOption],
+                              existing: String, existingName: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Toggle(title, isOn: flag(field)).frame(width: 150, alignment: .leading)
+                    .disabled(!existing.isEmpty || options.isEmpty)
+                if !existing.isEmpty || !existingName.isBlank {
+                    Text(existingName.isBlank ? options.first(where: { $0.id == existing })?.name ?? "Уже заполнено" : existingName)
+                        .frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+                } else if !options.isEmpty {
+                    Picker(title, selection: text(key)) {
+                        Text("Не выбрано").tag("")
+                        ForEach(options) { Text($0.name).tag($0.id) }
+                    }.labelsHidden()
+                } else {
+                    TextField("Пока не найдено", text: Binding(
+                        get: { d[keyPath: nameKey] ?? "" },
+                        set: { value in store.modify(state.id) {
+                            $0.draft[keyPath: nameKey] = value.isBlank ? nil : value
+                            $0.draft.fieldSources?.removeValue(forKey: field)
+                        } })).textFieldStyle(.roundedBorder)
+                }
+            }
+            if let proposed = d[keyPath: nameKey], !proposed.isBlank, existing.isEmpty {
+                if !options.isEmpty && d[keyPath: key].isEmpty {
+                    Text("Найдено: \(proposed). Выберите соответствие в справочнике.").font(.caption).foregroundStyle(.secondary)
+                } else if options.isEmpty && existingName.isBlank {
+                    Text("Значение найдено. Для записи нужна выгрузка справочников из 1С.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if let address = d.fieldSources?[field], let url = URL(string: address), url.scheme == "https" {
+                Link("Источник значения", destination: url).font(.caption)
+            }
         }
     }
 }

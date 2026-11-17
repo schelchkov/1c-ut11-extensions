@@ -110,6 +110,9 @@ public struct ImageAsset: Codable, Identifiable, Equatable {
 
 public struct Candidate: Codable, Identifiable {
     public var id: String { url }
+    public var displayPriority: Int {
+        (match?.score ?? 0) * 10 + (images.isEmpty ? 0 : 1)
+    }
     public var url: String
     public var title: String
     public var description: String
@@ -120,6 +123,7 @@ public struct Candidate: Codable, Identifiable {
     public var manufacturer: String?
     public var country: String?
     public var brand: String?
+    public var match: MatchAssessment? = nil
 }
 
 public struct Draft: Codable, Equatable {
@@ -128,6 +132,11 @@ public struct Draft: Codable, Equatable {
     public var brandId = ""
     public var manufacturerId = ""
     public var countryId = ""
+    public var brandSuggestion: String?
+    public var manufacturerSuggestion: String?
+    public var countrySuggestion: String?
+    public var fieldSources: [String: String]?
+    public var declinedFields: [String]?
     public var sourceURL = ""
     public var sourceTitle = ""
     public var images: [ImageAsset] = []
@@ -186,6 +195,9 @@ public struct ProductState: Codable, Identifiable {
     public var notes: [String]
     public var exportedFingerprint: String?
     public var lastBatchId: String?
+    public var lookupVersion: String?
+    public var lastLookupAt: String?
+    public var lookupStatus: String?
     public init(product: Product) {
         self.product = product; draft = Draft(); candidates = []; notes = []
     }
