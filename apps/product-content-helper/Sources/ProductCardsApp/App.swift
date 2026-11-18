@@ -377,8 +377,17 @@ struct DetailView: View {
 
 struct LocalPhoto: View {
     let url: URL
+    @State private var showingPhoto = false
     var body: some View {
-        if let image = NSImage(contentsOf: url) { Image(nsImage: image).resizable().scaledToFit() }
+        if let image = NSImage(contentsOf: url) {
+            Button { showingPhoto = true } label: {
+                Image(nsImage: image).resizable().scaledToFit().contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Увеличить фото")
+            .accessibilityLabel("Увеличить фото")
+            .sheet(isPresented: $showingPhoto) { PhotoViewer(image: image) }
+        }
         else { Image(systemName: "photo").foregroundStyle(.secondary) }
     }
 }

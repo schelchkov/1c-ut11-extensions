@@ -44,9 +44,15 @@ def main():
         raise RuntimeError("Unexpected native checks result")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
                             capture_output=True, text=True, check=True).stdout.strip()
-    shutil.copytree(ROOT / "src/product-content-exchange", out / "1c-exchange", dirs_exist_ok=True)
-    (out / "1c-exchange/README.md").write_text(
-        "# Обработка 1С\n\nИсходники кандидата, не готовая EPF. Порядок сборки и испытаний — в ../Инструкция.md.\n",
+    report_path = ROOT / "docs/research/product-cards-extension-0.1.0-static.json"
+    static_report = json.loads(report_path.read_text(encoding="utf-8"))
+    for name, expected in static_report["sha256"].items():
+        if sha(ROOT / "src/product-cards-extension" / name) != expected:
+            raise RuntimeError("Extension source changed after static checks: " + name)
+    shutil.copyfile(report_path, out / "1c-static-checks.json")
+    shutil.copytree(ROOT / "src/product-cards-extension", out / "1c-extension", dirs_exist_ok=True)
+    (out / "1c-extension/README.md").write_text(
+        "# Расширение 1С\n\nИсходники кандидата КТ_КарточкиТоваров 0.1.0, не готовый CFE. Сборка, подключение и первый обмен — в ../Инструкция.md.\n",
         encoding="utf-8")
     for src, dst in [
         (f"docs/install/product-content-helper-{VERSION}.md", "Инструкция.md"),
@@ -55,12 +61,14 @@ def main():
     ]:
         content = (ROOT / src).read_text(encoding="utf-8")
         content = content.replace(f"../install/product-content-helper-{VERSION}.md", "Инструкция.md")
+        content = content.replace(f"../testing/product-content-helper-{VERSION}.md", "Проверки.md")
         (out / dst).write_text(content, encoding="utf-8")
     source = out / "source"
     ignore = shutil.ignore_patterns(".build", ".swiftpm", ".DS_Store", "__pycache__")
-    for name in ["apps/product-content-helper", "src/product-content-exchange"]:
+    for name in ["apps/product-content-helper", "src/product-content-exchange", "src/product-cards-extension"]:
         shutil.copytree(ROOT / name, source / name, dirs_exist_ok=True, ignore=ignore)
-    for name in ["build_product_cards.py", "prepare_product_exchange.py", "audit_product_exchange.py", "package_product_cards.py"]:
+    for name in ["build_product_cards.py", "prepare_product_exchange.py", "audit_product_exchange.py",
+                 "prepare_product_cards_extension.py", "audit_product_cards_extension.py", "package_product_cards.py"]:
         target = source / "tools" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / "tools" / name, target)
@@ -79,12 +87,16 @@ def main():
         "tested_macos": "26.6.2",
         "native_checks_passed": int(summary.group(1)),
         "one_c": {
-            "source_version": "0.1.0-dev",
+            "component": "configuration_extension",
+            "name": "КТ_КарточкиТоваров",
+            "source_version": "0.1.0",
             "platform": "8.3.22.1750",
             "configuration": "УТ 11.5.12.64",
             "compatibility": "8.3.17",
-            "epf_built": False,
+            "cfe_built": False,
             "bsl_compiled": False,
+            "applicability_checked": False,
+            "static_checks_passed": static_report["checks_count"],
             "tested_in_infobase": False
         },
         "application_binary_sha256": sha(app / "Contents/MacOS/ProductCards"),
@@ -118,7 +130,7 @@ def main():
     (out / "ARCHIVE_SHA256SUMS").write_text(f"{sha(archive)}  {archive.name}\n", encoding="utf-8")
     print(json.dumps({"archive": str(archive), "bytes": archive.stat().st_size,
                       "sha256": sha(archive), "files_verified": len(files),
-                      "epf_built": False}, ensure_ascii=False))
+                      "cfe_built": False}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()

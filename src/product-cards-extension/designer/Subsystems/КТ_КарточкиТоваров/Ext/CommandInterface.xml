@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CommandInterface xmlns="http://v8.1c.ru/8.3/xcf/extrnprops" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" version="2.15"><CommandsVisibility><Command name="CommonCommand.КТ_ОткрытьОбменКарточками"><Visibility><xr:Common>true</xr:Common></Visibility></Command></CommandsVisibility></CommandInterface>

@@ -40,7 +40,7 @@ def main():
         "CFBundleLocalizations": ["ru"],
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": VERSION.split("-")[0],
-        "CFBundleVersion": "3",
+        "CFBundleVersion": "4",
         "LSMinimumSystemVersion": "13.0",
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "Локальный помощник для УТ 11.5",
