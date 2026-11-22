@@ -1,0 +1,6 @@
+INSTRUMENTATION_RESULT: checks=7
+INSTRUMENTATION_RESULT: stream=
+Android checks passed: 7
+
+INSTRUMENTATION_RESULT: uiMeasurements={"csvLineWidth":181,"inputInnerHeight":60,"fontScale":1,"csvEllipsis":0,"csvLines":1,"inputInnerWidth":354,"csvInnerWidth":198,"csvText":"Сохранить акт CSV","textHeight":49,"hintWidth":183.04297,"inputType":8194}
+INSTRUMENTATION_CODE: -1

@@ -12,7 +12,11 @@ import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.method.DigitsKeyListener;
+import android.text.style.RelativeSizeSpan;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -98,6 +102,9 @@ public final class MainActivity extends Activity {
                     && (unconfirmed != null || guard.phase() == FlowGuard.Phase.READY)) primary();
             return true;
         }
+        if ((dialog == null || !dialog.isShowing()) &&
+                HardwareQuantityKeys.dispatch(event, quantity, !busy && unconfirmed == null && current != null
+                    && guard.phase() == FlowGuard.Phase.READY)) return true;
         return super.dispatchKeyEvent(event);
     }
 
@@ -114,6 +121,7 @@ public final class MainActivity extends Activity {
         header.addView(title, new LinearLayout.LayoutParams(0, dp(36), 1));
         title.setGravity(Gravity.CENTER_VERTICAL);
         menuButton = button("Меню", false); header.addView(menuButton, new LinearLayout.LayoutParams(dp(72), dp(36)));
+        menuButton.setId(R.id.terminal_menu);
         menuButton.setOnClickListener(view -> showMenu()); root.addView(header);
         modeText = text("ДЕМОНСТРАЦИЯ · без подключения к 1С", 12, GREEN, true); root.addView(modeText);
         progressText = text("Подготовка каталога…", 13, MUTED, false); progressText.setPadding(0, dp(5), 0, dp(5)); root.addView(progressText);
@@ -151,22 +159,30 @@ public final class MainActivity extends Activity {
         scanText = text("Сканируйте упаковку", 12, MUTED, false); scanText.setSingleLine(true); scanText.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         scanRow.addView(scanText, new LinearLayout.LayoutParams(0, -2, 1));
         demoButton = button("Демокод", false); scanRow.addView(demoButton, new LinearLayout.LayoutParams(dp(90), dp(36))); content.addView(scanRow);
+        demoButton.setId(R.id.demo_barcode);
         demoButton.setOnClickListener(view -> { if (current != null) validate(current.optString("demoBarcode"), false); });
         TextView factLabel = text("Фактическое количество", 13, MUTED, false); factLabel.setPadding(0, dp(4), 0, 0); content.addView(factLabel);
         LinearLayout inputRow = row();
-        quantity = new EditText(this); quantity.setTextSize(28); quantity.setSingleLine(true); quantity.setSelectAllOnFocus(true);
+        quantity = new EditText(this); quantity.setId(R.id.actual_quantity);
+        quantity.setTextSize(24); quantity.setSingleLine(true); quantity.setSelectAllOnFocus(false);
+        quantity.setFocusable(true); quantity.setFocusableInTouchMode(true);
+        quantity.setGravity(Gravity.CENTER_VERTICAL); quantity.setPadding(dp(4), dp(4), dp(4), dp(4));
         quantity.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         quantity.setKeyListener(DigitsKeyListener.getInstance("0123456789.,"));
-        quantity.setHint("Сначала штрихкод"); quantity.setShowSoftInputOnFocus(false);
+        // Preserve a numeric editor type after installing the custom comma/dot filter.
+        quantity.setRawInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        quantityHint("Сначала штрихкод"); quantity.setShowSoftInputOnFocus(false);
         quantity.setContentDescription("Фактическое количество");
-        inputRow.addView(quantity, new LinearLayout.LayoutParams(0, dp(48), 1));
+        android.graphics.Paint.FontMetricsInt metrics = quantity.getPaint().getFontMetricsInt();
+        int inputHeight = Math.max(dp(48), metrics.bottom - metrics.top + quantity.getPaddingTop() + quantity.getPaddingBottom() + dp(4));
+        inputRow.addView(quantity, new LinearLayout.LayoutParams(0, inputHeight, 1));
         Button keyboard = button("⌨", false); keyboard.setContentDescription("Открыть экранную клавиатуру");
         keyboard.setOnClickListener(view -> {
             if (!quantity.isEnabled()) return;
             quantity.setShowSoftInputOnFocus(true); quantity.requestFocus();
             ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(quantity, InputMethodManager.SHOW_IMPLICIT);
         });
-        inputRow.addView(keyboard, new LinearLayout.LayoutParams(dp(52), dp(48))); content.addView(inputRow);
+        inputRow.addView(keyboard, new LinearLayout.LayoutParams(dp(52), inputHeight)); content.addView(inputRow);
         quantity.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { controls(); }
@@ -188,10 +204,12 @@ public final class MainActivity extends Activity {
         statusText.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(statusText, new LinearLayout.LayoutParams(-1, dp(32)));
         saveButton = button("Сохранить и далее ↵", true); saveButton.setOnClickListener(view -> primary());
+        saveButton.setId(R.id.save_count);
         root.addView(saveButton, new LinearLayout.LayoutParams(-1, dp(48)));
         LinearLayout bottom = row();
         deferButton = button("Отложить", false); deferButton.setOnClickListener(view -> defer());
         dayButton = button("Завершить день", false); dayButton.setOnClickListener(view -> finishDayOrExport());
+        dayButton.setId(R.id.day_action);
         bottom.addView(deferButton, new LinearLayout.LayoutParams(0, dp(44), 1));
         bottom.addView(dayButton, new LinearLayout.LayoutParams(0, dp(44), 1)); root.addView(bottom);
         setContentView(root); controls();
@@ -257,7 +275,7 @@ public final class MainActivity extends Activity {
             articleText.setText(getString(R.string.article_position, detail, current.getInt("seq")));
             stockText.setText(getString(R.string.stock_quantity, Quantity.display(new BigDecimal(current.getString("expected"))), current.getString("unit")));
             quantity.setText(id.equals(draftItem) ? draftText : ""); draftItem = id; draftText = quantity.getText().toString();
-            quantity.setHint("Сначала штрихкод");
+            quantityHint("Сначала штрихкод");
             status("Проверьте товар по наименованию и изображению", false);
             photo.setImageResource(R.drawable.ic_app);
             photoText.setText(gateway.demo() ? "Иллюстрация" : "Фото");
@@ -283,8 +301,12 @@ public final class MainActivity extends Activity {
             String verdict = result.getString("status");
             if ("match".equals(verdict)) {
                 if (!guard.allow(ticket, result.getString("validationId"))) return;
-                scanText.setText(getString(R.string.barcode_checked, barcode)); quantity.setHint(getString(R.string.quantity_hint, current.getString("unit")));
-                quantity.setEnabled(true); quantity.requestFocus(); status("Введите фактическое количество и нажмите Enter", false);
+                scanText.setText(getString(R.string.barcode_checked, barcode)); quantityHint(getString(R.string.quantity_hint, current.getString("unit")));
+                quantity.setEnabled(true); quantity.requestFocus(); quantity.setSelection(quantity.length());
+                quantity.post(() -> {
+                    if (!busy && current != null && guard.phase() == FlowGuard.Phase.READY) quantity.requestFocus();
+                });
+                status("Введите фактическое количество и нажмите Enter", false);
             } else if ("unknown".equals(verdict)) {
                 guard.deny(ticket);
                 show(new AlertDialog.Builder(this).setTitle("Новый штрихкод")
@@ -532,6 +554,9 @@ public final class MainActivity extends Activity {
     }
     private Button button(String title, boolean primary) {
         Button view = new Button(this); view.setText(title); view.setAllCaps(false); view.setTextSize(primary ? 17 : 13);
+        view.setMaxLines(1); view.setHorizontallyScrolling(false); view.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        view.setPadding(dp(8), dp(4), dp(8), dp(4));
+        view.setAutoSizeTextTypeUniformWithConfiguration(primary ? 13 : 10, primary ? 17 : 13, 1, TypedValue.COMPLEX_UNIT_SP);
         view.setTextColor(primary ? Color.WHITE : GREEN);
         if (primary) {
             android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
@@ -539,6 +564,11 @@ public final class MainActivity extends Activity {
             states.addState(new int[]{}, background(GREEN, 12)); view.setBackground(states);
         }
         view.setMinHeight(dp(44)); return view;
+    }
+    private void quantityHint(String value) {
+        SpannableString hint = new SpannableString(value);
+        hint.setSpan(new RelativeSizeSpan(14f / 24f), 0, hint.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        quantity.setHint(hint);
     }
     private EditText input(String hint) { EditText view = new EditText(this); view.setSingleLine(true); view.setHint(hint); view.setTextSize(16); return view; }
     private GradientDrawable background(int color, int radius) { GradientDrawable result = new GradientDrawable(); result.setColor(color); result.setCornerRadius(dp(radius)); return result; }

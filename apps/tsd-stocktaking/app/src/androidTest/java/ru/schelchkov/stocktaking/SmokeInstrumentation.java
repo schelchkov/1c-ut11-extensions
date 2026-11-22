@@ -19,9 +19,13 @@ public final class SmokeInstrumentation extends Instrumentation {
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
-            localScenario();
-            rollingPhotoScenario();
-            if (arguments != null && arguments.containsKey("testBase")) networkScenario(arguments.getString("testBase"));
+            if (arguments != null && (arguments.containsKey("uiOnly") || arguments.containsKey("probeInput"))) {
+                uiScenario(arguments.containsKey("probeInput"), result);
+            } else {
+                localScenario();
+                rollingPhotoScenario();
+                if (arguments != null && arguments.containsKey("testBase")) networkScenario(arguments.getString("testBase"));
+            }
             result.putString("stream", "\nAndroid checks passed: " + checks + "\n");
             result.putInt("checks", checks); finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
@@ -36,6 +40,83 @@ public final class SmokeInstrumentation extends Instrumentation {
         catch (ApiError error) { check(code.equals(error.code), "Код ошибки: " + error.code); }
     }
     private JSONObject request() throws Exception { return new JSONObject().put("operationId", UUID.randomUUID().toString()); }
+    private void uiScenario(boolean probeOnly, Bundle results) throws Exception {
+        android.content.Intent intent = new android.content.Intent().setClassName(getTargetContext().getPackageName(),
+            "ru.schelchkov.stocktaking.MainActivity").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        Activity activity = startActivitySync(intent);
+        android.widget.EditText[] input = new android.widget.EditText[1];
+        android.widget.Button[] report = new android.widget.Button[1];
+        boolean[] loaded = new boolean[1];
+        long deadline = android.os.SystemClock.elapsedRealtime() + 20000;
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            runOnMainSync(() -> {
+                android.view.View root = activity.getWindow().getDecorView();
+                input[0] = firstInput(root);
+                report[0] = findButton(root, "Завершить день", "Сохранить акт CSV");
+                loaded[0] = report[0] != null && report[0].isEnabled();
+            });
+            if (input[0] != null && loaded[0]) break;
+            Thread.sleep(50);
+        }
+        if (input[0] == null || !loaded[0]) throw new AssertionError("UI was not loaded");
+        runOnMainSync(() -> report[0].setText("Сохранить акт CSV"));
+        Thread.sleep(200); waitForIdleSync();
+        Bundle measurements = new Bundle();
+        runOnMainSync(() -> {
+            android.widget.EditText q = input[0]; android.widget.Button b = report[0];
+            measurements.putInt("inputType", q.getInputType());
+            measurements.putString("csvText", b.getText().toString());
+            measurements.putFloat("fontScale", getTargetContext().getResources().getConfiguration().fontScale);
+            measurements.putFloat("hintWidth", android.text.Layout.getDesiredWidth(q.getHint(), q.getPaint()));
+            measurements.putInt("inputInnerWidth", q.getWidth() - q.getPaddingLeft() - q.getPaddingRight());
+            android.graphics.Paint.FontMetricsInt metrics = q.getPaint().getFontMetricsInt();
+            measurements.putInt("textHeight", metrics.bottom - metrics.top);
+            measurements.putInt("inputInnerHeight", q.getHeight() - q.getPaddingTop() - q.getPaddingBottom());
+            if (b.getLayout() != null) {
+                measurements.putInt("csvLines", b.getLayout().getLineCount());
+                measurements.putInt("csvEllipsis", b.getLayout().getEllipsisCount(0));
+                measurements.putFloat("csvLineWidth", b.getLayout().getLineWidth(0));
+            }
+            measurements.putInt("csvInnerWidth", b.getWidth() - b.getPaddingLeft() - b.getPaddingRight());
+        });
+        JSONObject json = new JSONObject();
+        for (String key : measurements.keySet()) json.put(key, measurements.get(key));
+        results.putString("uiMeasurements", json.toString());
+        if (!probeOnly) {
+            int type = measurements.getInt("inputType");
+            check((type & android.text.InputType.TYPE_MASK_CLASS) == android.text.InputType.TYPE_CLASS_NUMBER, "Числовой тип поля");
+            check((type & android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL) != 0, "Признак дробного количества сохранен");
+            check("Сохранить акт CSV".equals(measurements.getString("csvText")), "Измеряется полная подпись акта");
+            check(measurements.getFloat("hintWidth") <= measurements.getInt("inputInnerWidth"), "Подсказка помещается по ширине");
+            check(measurements.getInt("textHeight") <= measurements.getInt("inputInnerHeight"), "Количество помещается по высоте");
+            check(measurements.getInt("csvLines") == 1 && measurements.getInt("csvEllipsis") == 0, "Текст акта целиком в одной строке");
+            check(measurements.getFloat("csvLineWidth") <= measurements.getInt("csvInnerWidth") + 1, "Текст акта помещается по ширине");
+        }
+        runOnMainSync(activity::finish);
+    }
+    private android.widget.EditText firstInput(android.view.View view) {
+        if (view instanceof android.widget.EditText) return (android.widget.EditText) view;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                android.widget.EditText found = firstInput(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+    private android.widget.Button findButton(android.view.View view, String... labels) {
+        if (view instanceof android.widget.Button)
+            for (String label : labels) if (label.contentEquals(((android.widget.Button) view).getText())) return (android.widget.Button) view;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                android.widget.Button found = findButton(group.getChildAt(i), labels);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
     private JSONObject saveRequest(JSONObject item, String validation, String quantity) throws Exception {
         return request().put("contextId", item.getString("contextId")).put("validationId", validation).put("quantity", quantity);
     }

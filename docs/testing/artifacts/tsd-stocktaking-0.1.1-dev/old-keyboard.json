@@ -1,0 +1,42 @@
+{
+  "version": "0.1.0-dev",
+  "test": "numeric keys with focus outside quantity",
+  "before": {
+    "index": "0",
+    "text": "Количество, л",
+    "resource-id": "",
+    "class": "android.widget.EditText",
+    "package": "ru.schelchkov.stocktaking.debug",
+    "content-desc": "Фактическое количество",
+    "checkable": "false",
+    "checked": "false",
+    "clickable": "true",
+    "enabled": "true",
+    "focusable": "true",
+    "focused": "true",
+    "scrollable": "false",
+    "long-clickable": "true",
+    "password": "false",
+    "selected": "false",
+    "bounds": "[18,452][384,524]"
+  },
+  "after": {
+    "index": "0",
+    "text": "Количество, л",
+    "resource-id": "",
+    "class": "android.widget.EditText",
+    "package": "ru.schelchkov.stocktaking.debug",
+    "content-desc": "Фактическое количество",
+    "checkable": "false",
+    "checked": "false",
+    "clickable": "true",
+    "enabled": "true",
+    "focusable": "true",
+    "focused": "true",
+    "scrollable": "false",
+    "long-clickable": "true",
+    "password": "false",
+    "selected": "false",
+    "bounds": "[18,191][384,237]"
+  }
+}

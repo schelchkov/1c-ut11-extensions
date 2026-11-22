@@ -1,0 +1,6 @@
+INSTRUMENTATION_RESULT: checks=0
+INSTRUMENTATION_RESULT: stream=
+Android checks passed: 0
+
+INSTRUMENTATION_RESULT: uiMeasurements={"csvLineWidth":168,"inputInnerHeight":41,"fontScale":1,"csvEllipsis":0,"csvLines":1,"inputInnerWidth":354,"csvInnerWidth":186,"textHeight":57,"hintWidth":370.08984,"inputType":2}
+INSTRUMENTATION_CODE: -1
