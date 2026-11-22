@@ -22,6 +22,8 @@
 
 **Поиск по фрагментам 0.1.2 — текущая проверенная версия.** 13 ноября 2026 года пользователь подтвердил успешную проверку после исправления поиска по артикулу и прав кассира. Получены `.cfe` **57 605 байт** и **28 файлов выгрузки**. Пример приемки: `Ln2001` → `Lavr Промывка инжекторной системы бензинового двигателя ML101 1л`. [Описание и проверки](docs/releases/fragment-search-0.1.2.md), [манифест](docs/releases/fragment-search-0.1.2.json), [подключение и возврат](docs/install/fragment-search-production.md). Предыдущая [0.1.0](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search%2Fv0.1.0) сохранена; 0.1.1 с ошибкой прав не выпускалась. Численные замеры скорости отдельно не предоставлены; рабочая установка отдельно не подтверждена.
 
+**Приложение для UROVO DT40 — тестовая версия 0.1.0-dev.** [Предварительный выпуск](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/tsd-stocktaking-app/v0.1.0-dev) · [Скачать APK](https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/tsd-stocktaking-0.1.0-dev-debug.apk). Есть учебный каталог, сканирование, дробный факт, сохранение прогресса и CSV. Адаптер 1С пока не реализован; физический сканер ТСД еще требует проверки.
+
 ## Материалы
 
 - [Инструкции проекта](AGENTS.md).
