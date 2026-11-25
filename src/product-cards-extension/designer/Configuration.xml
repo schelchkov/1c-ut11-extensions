@@ -34,7 +34,7 @@
 		<Properties>
 			<ObjectBelonging>Adopted</ObjectBelonging>
 			<Name>КТ_КарточкиТоваров</Name>
-			<Synonym><v8:item><v8:lang>ru</v8:lang><v8:content>Карточки товаров — обмен с помощником</v8:content></v8:item></Synonym><Comment>Кандидат 18.11.2026. Сначала испытать в тестовой базе.</Comment>
+			<Synonym><v8:item><v8:lang>ru</v8:lang><v8:content>Карточки товаров — обмен с помощником</v8:content></v8:item></Synonym><Comment>Кандидат 0.1.1. Исправление выбора пакета.</Comment>
 			<ConfigurationExtensionPurpose>Customization</ConfigurationExtensionPurpose>
 			<KeepMappingToExtendedConfigurationObjectsByIDs>true</KeepMappingToExtendedConfigurationObjectsByIDs>
 			<NamePrefix>КТ_</NamePrefix>
@@ -45,7 +45,7 @@
 			</UsePurposes>
 			<ScriptVariant>Russian</ScriptVariant>
 			<DefaultRoles><xr:Item xsi:type="xr:MDObjectRef">Role.КТ_ИспользованиеОбмена</xr:Item></DefaultRoles><Vendor />
-			<Version>0.1.0</Version>
+			<Version>0.1.1</Version>
 			<DefaultLanguage>Language.Русский</DefaultLanguage>
 			<BriefInformation />
 			<DetailedInformation />

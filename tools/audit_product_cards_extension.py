@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from xml.etree import ElementTree as ET
@@ -35,7 +36,7 @@ def main():
     check(len(xml) >= 8, "XML расширения разбирается; соответствие XSD платформой еще не проверено")
     config = ET.parse(designer / "Configuration.xml").getroot()
     props = config.find("m:Configuration/m:Properties", MD)
-    expected = {"Name": "КТ_КарточкиТоваров", "NamePrefix": "КТ_", "Version": "0.1.0",
+    expected = {"Name": "КТ_КарточкиТоваров", "NamePrefix": "КТ_", "Version": "0.1.1",
                 "ConfigurationExtensionPurpose": "Customization",
                 "ConfigurationExtensionCompatibilityMode": "Version8_3_17"}
     check(all(props.find("m:" + key, MD).text == value for key, value in expected.items()),
@@ -56,6 +57,13 @@ def main():
         "Внешняя обработка КТ_ОбменКарточками.", "Обработка расширения КТ_ОбменКарточками."),
         "Движок обмена расширения соответствует общему исходнику")
     check(form_text == (original / "FormModule.bsl").read_text(), "Модуль формы не потерян при переносе из EPF")
+    choose = re.search(r"Процедура КТ_ВыбратьПакет\(Команда\)(.*?)КонецПроцедуры", form_text, re.S)
+    check(choose and "НачатьПомещениеФайлаНаСервер(" in choose[1] and "ФайловаяСистемаКлиент." not in choose[1],
+          "Выбор пакета вызывает диалог платформы напрямую, без цепочки загрузки БСП")
+    callback = re.search(r"Процедура ПослеВыбораПакета\([^)]*\) Экспорт(.*?)КонецПроцедуры", form_text, re.S)
+    check(callback and "ПомещенныйФайл.ПомещениеФайлаОтменено" in callback[1]
+          and "ПрочитатьНаСервере(ПомещенныйФайл.Адрес)" in callback[1] and ".Хранение" not in callback[1],
+          "Обработчик учитывает отмену и использует адрес результата платформы")
     form = ET.parse(processor / "Forms/Форма/Ext/Form.xml").getroot()
     check(form.find("f:Attributes/f:Attribute/f:Type/{http://v8.1c.ru/8.1/data/core}Type", LF).text
           == "cfg:DataProcessorObject.КТ_ОбменКарточками", "Главный реквизит формы имеет тип объекта обработки расширения")
@@ -83,7 +91,7 @@ def main():
     hashes = {str(path.relative_to(SOURCE)): hashlib.sha256(path.read_bytes()).hexdigest()
               for path in designer.rglob("*") if path.is_file()}
     report = {"status": "static_contracts_passed", "checks": checks, "checks_count": len(checks),
-              "extension_version": "0.1.0", "cfe_built": False, "bsl_compiled": False,
+              "extension_version": expected["Version"], "cfe_built": False, "bsl_compiled": False,
               "applicability_checked": False, "tested_in_1c": False, "sha256": hashes}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

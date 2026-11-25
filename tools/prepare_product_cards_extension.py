@@ -67,13 +67,13 @@ def main():
         element.text = uid("internal-" + str(i))
     properties = config.find(tag("Properties"))
     for name, value in {
-        "Name": NAME, "NamePrefix": "КТ_", "Version": "0.1.0",
+        "Name": NAME, "NamePrefix": "КТ_", "Version": "0.1.1",
         "ConfigurationExtensionPurpose": "Customization",
         "ConfigurationExtensionCompatibilityMode": "Version8_3_17",
     }.items():
         text(properties, name, value)
     synonym(properties, "Карточки товаров — обмен с помощником")
-    text(properties, "Comment", "Кандидат 18.11.2026. Сначала испытать в тестовой базе.")
+    text(properties, "Comment", "Кандидат 0.1.1. Исправление выбора пакета.")
     default_roles = properties.find(tag("DefaultRoles"))
     default_roles.clear()
     ET.SubElement(default_roles, "{" + NS["xr"] + "}Item",
@@ -198,7 +198,7 @@ def main():
     # the authority for schema, syntax and applicability checks.
     for path in OUT.rglob("*.xml"):
         ET.parse(path)
-    print("Подготовлены исходники расширения 0.1.0; CFE не собиралась:", OUT)
+    print("Подготовлены исходники расширения 0.1.1; CFE не собирался:", OUT)
 
 if __name__ == "__main__":
     main()

@@ -1,7 +1,7 @@
 ﻿param(
     [Parameter(Mandatory=$true)][string]$DesignerPath,
     [Parameter(Mandatory=$true)][string]$TestBaseName,
-    [string]$OutputPath = (Join-Path $PSScriptRoot 'КТ_КарточкиТоваров_0.1.0.cfe'),
+    [string]$OutputPath = (Join-Path $PSScriptRoot 'КТ_КарточкиТоваров_0.1.1.cfe'),
     [string]$UserName = ''
 )
 $ErrorActionPreference = 'Stop'

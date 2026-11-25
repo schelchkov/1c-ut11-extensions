@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from xml.etree import ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,8 +24,14 @@ def main():
     out = args.output.resolve()
     app = out / "Карточки 1С.app"
     archive_name = f"Карточки-1С-{VERSION}.zip"
-    if (out / "manifest.json").exists() and json.loads((out / "manifest.json").read_text())["version"] != VERSION:
-        raise RuntimeError("Use a separate output directory for a new version")
+    extension_source = ROOT / "src/product-cards-extension"
+    metadata = ET.parse(extension_source / "designer/Configuration.xml")
+    extension_version = metadata.findtext("./m:Configuration/m:Properties/m:Version",
+                                         namespaces={"m": "http://v8.1c.ru/8.3/MDClasses"})
+    if (out / "manifest.json").exists():
+        existing = json.loads((out / "manifest.json").read_text())
+        if existing["version"] != VERSION or existing.get("one_c", {}).get("source_version") != extension_version:
+            raise RuntimeError("Use a separate output directory for a new app or extension version")
     status = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
                             capture_output=True, text=True, check=True).stdout
     if status.strip():
@@ -44,15 +51,18 @@ def main():
         raise RuntimeError("Unexpected native checks result")
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
                             capture_output=True, text=True, check=True).stdout.strip()
-    report_path = ROOT / "docs/research/product-cards-extension-0.1.0-static.json"
+    report_path = ROOT / f"docs/research/product-cards-extension-{extension_version}-static.json"
     static_report = json.loads(report_path.read_text(encoding="utf-8"))
     for name, expected in static_report["sha256"].items():
-        if sha(ROOT / "src/product-cards-extension" / name) != expected:
+        if sha(extension_source / name) != expected:
             raise RuntimeError("Extension source changed after static checks: " + name)
     shutil.copyfile(report_path, out / "1c-static-checks.json")
-    shutil.copytree(ROOT / "src/product-cards-extension", out / "1c-extension", dirs_exist_ok=True)
+    shutil.copytree(extension_source, out / "1c-extension", dirs_exist_ok=True)
+    update_guide = f"docs/install/product-cards-extension-{extension_version}.md"
+    shutil.copyfile(ROOT / update_guide, out / "Обновление 1С.md")
     (out / "1c-extension/README.md").write_text(
-        "# Расширение 1С\n\nИсходники кандидата КТ_КарточкиТоваров 0.1.0, не готовый CFE. Сборка, подключение и первый обмен — в ../Инструкция.md.\n",
+        f"# Расширение 1С\n\nИсходники кандидата КТ_КарточкиТоваров {extension_version}. "
+        "Обновление и проверка — в ../Обновление 1С.md. Первый обмен — в ../Инструкция.md.\n",
         encoding="utf-8")
     for src, dst in [
         (f"docs/install/product-content-helper-{VERSION}.md", "Инструкция.md"),
@@ -73,7 +83,8 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / "tools" / name, target)
     for name in [f"docs/install/product-content-helper-{VERSION}.md", "docs/extensions/product-content-helper.md",
-                 f"docs/testing/product-content-helper-{VERSION}.md"]:
+                 f"docs/testing/product-content-helper-{VERSION}.md", update_guide,
+                 str(report_path.relative_to(ROOT))]:
         target = source / name; target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, target)
     (out / "native-checks.txt").write_text(checks, encoding="utf-8")
@@ -89,7 +100,7 @@ def main():
         "one_c": {
             "component": "configuration_extension",
             "name": "КТ_КарточкиТоваров",
-            "source_version": "0.1.0",
+            "source_version": extension_version,
             "platform": "8.3.22.1750",
             "configuration": "УТ 11.5.12.64",
             "compatibility": "8.3.17",
