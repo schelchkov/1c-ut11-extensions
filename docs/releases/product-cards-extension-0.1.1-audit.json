@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-25",
+  "candidate_commit": "c498e97537e0dc2ef4655131ed9b536bcb6ee536",
+  "size_bytes": 21400,
+  "sha256": "239b30d7cd5b234ca46f8ab84e0246b522344979fc129b9ab980beccc2b1bad7",
+  "container_entries": 13,
+  "embedded_bsl_matches": [
+    {
+      "path": "CommonCommands/КТ_ОткрытьОбменКарточками/Ext/CommandModule.bsl",
+      "candidate_sha256": "abc65a16d79b12f54f89f2374c0925b324bd51c4de6cc8f2d7cd30ffebf43d93",
+      "entry": "e534209e-ebdf-52e7-bc63-e853c9458b1d.2",
+      "representation": "source"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками/Ext/ObjectModule.bsl",
+      "candidate_sha256": "3fa8d263a8545aa8b95ad91b0acb5fadd06aba46a980dfb6ae36cd0d609edbc2",
+      "entry": "29a591cb-7ed4-5fee-a990-7b8b30f5aaeb.0",
+      "representation": "source"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками/Forms/Форма/Ext/Form/Module.bsl",
+      "candidate_sha256": "26343c673f24f9a37d9b399088aef3d98160c835c4feb6c90c6a90f8e49e08bc",
+      "entry": "5c6ae452-d49d-5c2e-94ba-901927a54f48.0",
+      "representation": "embedded text with escaped quotes"
+    }
+  ],
+  "matched_metadata_uuids": [
+    {
+      "path": "CommonCommands/КТ_ОткрытьОбменКарточками.xml",
+      "uuid": "e534209e-ebdf-52e7-bc63-e853c9458b1d"
+    },
+    {
+      "path": "Configuration.xml",
+      "uuid": "18772ef5-6829-5c54-94b1-70c21d18013b"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками/Forms/Форма.xml",
+      "uuid": "5c6ae452-d49d-5c2e-94ba-901927a54f48"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками.xml",
+      "uuid": "29a591cb-7ed4-5fee-a990-7b8b30f5aaeb"
+    },
+    {
+      "path": "Languages/Русский.xml",
+      "uuid": "62ffd743-763d-588f-bce4-3822f0799b6e"
+    },
+    {
+      "path": "Roles/КТ_ИспользованиеОбмена.xml",
+      "uuid": "840ac63d-0c49-5667-8ee9-a145dce867e4"
+    },
+    {
+      "path": "Subsystems/КТ_КарточкиТоваров.xml",
+      "uuid": "b9ce785d-f042-5bf7-9aa3-c16f8a050b22"
+    }
+  ],
+  "config_name_and_version_verified": true,
+  "designer_export_verified": true,
+  "matched_export_versions": {
+    "18772ef5-6829-5c54-94b1-70c21d18013b": "62ec82ba7975ec3fab3e24c804bb45fbbeea1d63",
+    "29a591cb-7ed4-5fee-a990-7b8b30f5aaeb": "a9956659ec1f65dbb759ebd871c38439d4c5ca98",
+    "29a591cb-7ed4-5fee-a990-7b8b30f5aaeb.0": "6e95d83293b41d6b73f5520f5138fe88473f5683",
+    "5c6ae452-d49d-5c2e-94ba-901927a54f48": "2a4fa56c94af83ab269ae70cff4487afba23c108",
+    "5c6ae452-d49d-5c2e-94ba-901927a54f48.0": "8ffbdf66ed8e5285d4f21c5e0f4f635f7c19ba73",
+    "62ffd743-763d-588f-bce4-3822f0799b6e": "8e71bc2ab7e4f913c01ff715b1ffc17624c2e35d",
+    "840ac63d-0c49-5667-8ee9-a145dce867e4": "7e227078c4a58f244d00c400a0dafa12f9dd46a9",
+    "840ac63d-0c49-5667-8ee9-a145dce867e4.0": "53e690e38b519b6d7c4dfd7ff78ad9be690b7e8d",
+    "b9ce785d-f042-5bf7-9aa3-c16f8a050b22": "4b5b436bbcc594196e05d19d8015a309d4dcf670",
+    "b9ce785d-f042-5bf7-9aa3-c16f8a050b22.1": "ea488de5d4aae74650c807d5643725f36b831d44",
+    "e534209e-ebdf-52e7-bc63-e853c9458b1d": "279fa1a3de9a1e2820646b4daa1780d1c989f779",
+    "e534209e-ebdf-52e7-bc63-e853c9458b1d.2": "191c2f670bfd576318c06eedc7e1afde82069425"
+  },
+  "xml_files": 11,
+  "bsl_modules": 3,
+  "sources_identical_to_export": true,
+  "roles_scope": "Own interface and six standard platform permissions only"
+}

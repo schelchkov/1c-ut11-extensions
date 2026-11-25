@@ -1,0 +1,113 @@
+{
+  "extension": "КТ_КарточкиТоваров",
+  "display_name": "Карточки товаров",
+  "version": "0.1.1",
+  "status": "user_verified_release",
+  "date": "2026-11-25",
+  "tag": "product-cards-extension/v0.1.1",
+  "uuid": "18772ef5-6829-5c54-94b1-70c21d18013b",
+  "platform": "8.3.22.1750",
+  "configuration": "Управление торговлей 11.5.12.64",
+  "compatibility_mode": "8.3.17",
+  "client": "thin",
+  "database_mode": "client-server",
+  "companion_mac_version": "0.4.0-dev",
+  "candidate_commit": "c498e97537e0dc2ef4655131ed9b536bcb6ee536",
+  "source_directory": "src/product-cards-extension/designer",
+  "cfe": {
+    "relative_path": "dist/КТ_КарточкиТоваров_0.1.1.cfe",
+    "release_asset_name": "product-cards-extension-0.1.1.cfe",
+    "size_bytes": 21400,
+    "sha256": "239b30d7cd5b234ca46f8ab84e0246b522344979fc129b9ab980beccc2b1bad7",
+    "stored_in_git": false
+  },
+  "validation": {
+    "runtime_confirmed_by_user": true,
+    "runtime_executed_by_agent": false,
+    "per_scenario_protocol_supplied": false,
+    "candidate_static_checks": 33,
+    "embedded_bsl_matches": 3,
+    "matched_metadata_uuids": 7,
+    "designer_export_checked": true,
+    "matching_metadata_versions": 12,
+    "xml_files": 11,
+    "bsl_modules": 3,
+    "release_static_checks": 33,
+    "original_cfe_saved_by_user": true,
+    "production_installation_confirmed": false
+  },
+  "original_export_directory": "reference/product-cards-extension/0.1.1/designer",
+  "source_files": [
+    {
+      "path": "CommonCommands/КТ_ОткрытьОбменКарточками/Ext/CommandModule.bsl",
+      "sha256_export_bytes": "08e5092648f22a816ca39e32f983be454995524c9d09811840b4ed18cff8d0c3",
+      "sha256_git_blob_lf": "f1f74f0faeb02142ff09a48d9fe3ac02ddccdc31851926f2bbca29f52c882c10"
+    },
+    {
+      "path": "CommonCommands/КТ_ОткрытьОбменКарточками.xml",
+      "sha256_export_bytes": "e03904d902a21e10b82af6c2ea39469d86ce849ce8a9c5e34f99a81e2b31271b",
+      "sha256_git_blob_lf": "1233e5bda71b2b3cd16ddbffef3f64670478fd71ead4129b3d92df9f49c9a9a7"
+    },
+    {
+      "path": "ConfigDumpInfo.xml",
+      "sha256_export_bytes": "c437cd19a2e8ac0cc540154c8f30a05a44d774367100b52526154501668c88ee",
+      "sha256_git_blob_lf": "51d435c28859225489b2ae42aca2e2735930add16490b19a278ba5ab5dfba9fc"
+    },
+    {
+      "path": "Configuration.xml",
+      "sha256_export_bytes": "972a66121e1ef02d8179726f45afa7a5fdf823702d9590f3c5e53827cfb8b3e5",
+      "sha256_git_blob_lf": "6c3c07b5fbf1248bfe3db7484efd21e6603f4db46f9dfd83b6a2dfa4d45f0819"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками/Ext/ObjectModule.bsl",
+      "sha256_export_bytes": "5a45183eda235d62f47cd049e236a87add5188975141dcbc46c67dc32b0efd73",
+      "sha256_git_blob_lf": "823198683bbb78c8cba536adf056d9fece27a71d3a0921f58f61629bc0ea8678"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками/Forms/Форма/Ext/Form/Module.bsl",
+      "sha256_export_bytes": "1dd9b226acb4c68f164550935edb3ff2ceefefba5ab2500f7d75afb63aeee4bc",
+      "sha256_git_blob_lf": "66cd2a728c790e6f3762897d32aa867555de0b1aa70bacf8eca626bdc142cd84"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками/Forms/Форма/Ext/Form.xml",
+      "sha256_export_bytes": "96c1967195c8a34d49cc59e3287cc9021d7d4e1fad042b212ad41e4765893f9e",
+      "sha256_git_blob_lf": "b092df5c0d95bb334d488bcc20466be774ce29179dce47aac66ef6c134460841"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками/Forms/Форма.xml",
+      "sha256_export_bytes": "48a4c65cde129e5b7f6e75c78b511a93dcde9094b8edd7f7c1502ae230c43180",
+      "sha256_git_blob_lf": "3ec347a541811a086ea694c0bd54e1bb32c0f1620c97856ab0bff622c7d814cf"
+    },
+    {
+      "path": "DataProcessors/КТ_ОбменКарточками.xml",
+      "sha256_export_bytes": "64b3c6e87d65f90eca8c2c62e28cd7467698b9a02ae08cec5da89618d7027352",
+      "sha256_git_blob_lf": "b5bc7b4aac092950e9e15ea54fda6a6d4b6ae152a09e678a19feb39791183d6b"
+    },
+    {
+      "path": "Languages/Русский.xml",
+      "sha256_export_bytes": "3d9e28b2c1cc2e6cff214c3bb787cbab3eb5979e269c571a35fe63d5c889b0ee",
+      "sha256_git_blob_lf": "2a50335b1995c9b8d382449b8d99942f20035a3708c3fba709249b6a0fa482ce"
+    },
+    {
+      "path": "Roles/КТ_ИспользованиеОбмена/Ext/Rights.xml",
+      "sha256_export_bytes": "a99e4cd3c530255efc81b774cf852988fbb5e0b6f06b9434542e0fd673032935",
+      "sha256_git_blob_lf": "16874aae42e6c5b43f3212d67dbcf08423251ab7b3221465464527a79c3d9206"
+    },
+    {
+      "path": "Roles/КТ_ИспользованиеОбмена.xml",
+      "sha256_export_bytes": "0d48cc97b08650dfc3dcd9c3303ce934f4e7527c07725b70050e449f7591797d",
+      "sha256_git_blob_lf": "4224d4a58a18021399625ad45d386d893b9f995db75328dbeaa7f7e1530187e9"
+    },
+    {
+      "path": "Subsystems/КТ_КарточкиТоваров/Ext/CommandInterface.xml",
+      "sha256_export_bytes": "822f9227a8d2d43ae11f562f5c179258da5471e6fa5bbb2229758a7357047c4d",
+      "sha256_git_blob_lf": "c166182c186e717a9ad6b4b13510a6f14f601d1ad116336d95ff9d5f705fc8f1"
+    },
+    {
+      "path": "Subsystems/КТ_КарточкиТоваров.xml",
+      "sha256_export_bytes": "245e9a73b76e2d12cece4fd92ba652d7c6dd488fef840236d79cb402d7e999b3",
+      "sha256_git_blob_lf": "efc330c59773b6bec256c66a222cf52524285d06ef80057b2f70f7a97b51a40f"
+    }
+  ],
+  "audit_report": "docs/releases/product-cards-extension-0.1.1-audit.json"
+}

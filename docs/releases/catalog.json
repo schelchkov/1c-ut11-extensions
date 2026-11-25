@@ -65,6 +65,20 @@
       "asset_name": "pf-fragment-search-0.1.2.cfe",
       "checksum_asset_name": "SHA256SUMS",
       "manifest_file": "docs/releases/fragment-search-0.1.2.json"
+    },
+    {
+      "tag": "product-cards-extension/v0.1.1",
+      "title": "Карточки товаров — 0.1.1",
+      "notes_file": "docs/releases/product-cards-extension-0.1.1.md",
+      "cfe_path": "dist/КТ_КарточкиТоваров_0.1.1.cfe",
+      "checksum_file": "dist/releases/product-cards-extension-0.1.1/SHA256SUMS",
+      "sha256": "239b30d7cd5b234ca46f8ab84e0246b522344979fc129b9ab980beccc2b1bad7",
+      "size_bytes": 21400,
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/product-cards-extension/v0.1.1",
+      "asset_name": "product-cards-extension-0.1.1.cfe",
+      "manifest_asset_name": "product-cards-extension-0.1.1.json",
+      "checksum_asset_name": "SHA256SUMS",
+      "manifest_file": "docs/releases/product-cards-extension-0.1.1.json"
     }
   ]
 }

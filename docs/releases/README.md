@@ -9,6 +9,7 @@
 | Быстрая печать ценников и этикеток | [0.1.0](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/quick-label-printing%2Fv0.1.0) | `bpc-quick-label-printing-0.1.0.cfe` |
 | Поиск по фрагментам в РМК — текущая версия | [0.1.2](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search%2Fv0.1.2) | `pf-fragment-search-0.1.2.cfe` |
 | Поиск по фрагментам — предыдущая версия | [0.1.0](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/fragment-search%2Fv0.1.0) | `pf-fragment-search-0.1.0.cfe` |
+| Карточки товаров | [0.1.1](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/product-cards-extension%2Fv0.1.1) | `product-cards-extension-0.1.1.cfe` |
 
 Каждый выпуск содержит настоящий `.cfe`, JSON-манифест и `SHA256SUMS`. Короткие имена вложений отличаются от локальных русских имен; содержимое файлов одинаково, что проверяется по SHA-256. Автоматические архивы «Source code» на странице Release содержат исходники; для установки в 1С скачивайте вложенный `.cfe`.
 

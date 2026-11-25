@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<ConfigDumpInfo xmlns="http://v8.1c.ru/8.3/xcf/dumpinfo" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" format="Hierarchical" version="2.15">
+	<ConfigVersions>
+		<Metadata name="CommonCommand.КТ_ОткрытьОбменКарточками" id="e534209e-ebdf-52e7-bc63-e853c9458b1d" configVersion="279fa1a3de9a1e2820646b4daa1780d1c989f779"/>
+		<Metadata name="CommonCommand.КТ_ОткрытьОбменКарточками.CommandModule" id="e534209e-ebdf-52e7-bc63-e853c9458b1d.2" configVersion="191c2f670bfd576318c06eedc7e1afde82069425"/>
+		<Metadata name="Configuration.КТ_КарточкиТоваров" id="18772ef5-6829-5c54-94b1-70c21d18013b" configVersion="62ec82ba7975ec3fab3e24c804bb45fbbeea1d63"/>
+		<Metadata name="DataProcessor.КТ_ОбменКарточками" id="29a591cb-7ed4-5fee-a990-7b8b30f5aaeb" configVersion="a9956659ec1f65dbb759ebd871c38439d4c5ca98"/>
+		<Metadata name="DataProcessor.КТ_ОбменКарточками.Form.Форма" id="5c6ae452-d49d-5c2e-94ba-901927a54f48" configVersion="2a4fa56c94af83ab269ae70cff4487afba23c108"/>
+		<Metadata name="DataProcessor.КТ_ОбменКарточками.Form.Форма.Form" id="5c6ae452-d49d-5c2e-94ba-901927a54f48.0" configVersion="8ffbdf66ed8e5285d4f21c5e0f4f635f7c19ba73"/>
+		<Metadata name="DataProcessor.КТ_ОбменКарточками.ObjectModule" id="29a591cb-7ed4-5fee-a990-7b8b30f5aaeb.0" configVersion="6e95d83293b41d6b73f5520f5138fe88473f5683"/>
+		<Metadata name="Language.Русский" id="62ffd743-763d-588f-bce4-3822f0799b6e" configVersion="8e71bc2ab7e4f913c01ff715b1ffc17624c2e35d"/>
+		<Metadata name="Role.КТ_ИспользованиеОбмена" id="840ac63d-0c49-5667-8ee9-a145dce867e4" configVersion="7e227078c4a58f244d00c400a0dafa12f9dd46a9"/>
+		<Metadata name="Role.КТ_ИспользованиеОбмена.Rights" id="840ac63d-0c49-5667-8ee9-a145dce867e4.0" configVersion="53e690e38b519b6d7c4dfd7ff78ad9be690b7e8d"/>
+		<Metadata name="Subsystem.КТ_КарточкиТоваров" id="b9ce785d-f042-5bf7-9aa3-c16f8a050b22" configVersion="4b5b436bbcc594196e05d19d8015a309d4dcf670"/>
+		<Metadata name="Subsystem.КТ_КарточкиТоваров.CommandInterface" id="b9ce785d-f042-5bf7-9aa3-c16f8a050b22.1" configVersion="ea488de5d4aae74650c807d5643725f36b831d44"/>
+	</ConfigVersions>
+</ConfigDumpInfo>
