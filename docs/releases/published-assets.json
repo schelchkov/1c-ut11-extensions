@@ -1,7 +1,7 @@
 {
   "repository": "schelchkov/1c-ut11-extensions",
-  "verified_on": "2026-11-13",
-  "verification": "All 15 assets of five published releases were downloaded and verified against local SHA-256/size records (the first 9 on 2026-11-12, the 6 fragment-search assets on 2026-11-13). The three 0.1.2 assets were compared byte-for-byte with the staged release package after publication; all previous release IDs and asset IDs/digests/sizes were rechecked unchanged. No drafts or prereleases remain.",
+  "verified_on": "2026-11-25",
+  "verification": "Сборки 1С: опубликованные CFE, манифесты и SHA256SUMS сверены со сборками. Три вложения Карточек товаров 0.1.1 сверены побайтно после публикации 25 ноября. Идентификаторы, размеры и контрольные суммы прежних выпусков и их вложений совпали по GitHub API до и после публикации.",
   "releases": [
     {
       "tag": "article-analogs/v0.1.1",
@@ -125,6 +125,31 @@
           "size_bytes": 188,
           "sha256": "f0a292707bb61bf8ff383a165ac729353d96fb3bcfef487ca74c0c90f765c5ec",
           "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/fragment-search/v0.1.2/SHA256SUMS"
+        }
+      ]
+    },
+    {
+      "tag": "product-cards-extension/v0.1.1",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/product-cards-extension/v0.1.1",
+      "published_at": "2026-11-25T05:46:31Z",
+      "assets": [
+        {
+          "name": "product-cards-extension-0.1.1.cfe",
+          "size_bytes": 21400,
+          "sha256": "239b30d7cd5b234ca46f8ab84e0246b522344979fc129b9ab980beccc2b1bad7",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/product-cards-extension/v0.1.1/product-cards-extension-0.1.1.cfe"
+        },
+        {
+          "name": "product-cards-extension-0.1.1.json",
+          "size_bytes": 5541,
+          "sha256": "aefcb2dcc4462ff5eb06fc556c1a9e93385e6f46883acce6006d44ca42eb169f",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/product-cards-extension/v0.1.1/product-cards-extension-0.1.1.json"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size_bytes": 201,
+          "sha256": "228bdbf8d9ce9e6050b24c5e79b376593b12f59d53ac83e7a228284d1039759c",
+          "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/product-cards-extension/v0.1.1/SHA256SUMS"
         }
       ]
     }

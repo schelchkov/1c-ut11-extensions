@@ -1,6 +1,6 @@
 {
   "repository": "schelchkov/1c-ut11-extensions",
-  "date": "2026-11-13",
+  "date": "2026-11-25",
   "releases": [
     {
       "tag": "article-analogs/v0.1.1",
@@ -133,6 +133,36 @@
           "name": "SHA256SUMS",
           "size": 188,
           "digest": "sha256:f0a292707bb61bf8ff383a165ac729353d96fb3bcfef487ca74c0c90f765c5ec"
+        }
+      ]
+    },
+    {
+      "tag": "product-cards-extension/v0.1.1",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/product-cards-extension/v0.1.1",
+      "release_id": 457701573,
+      "draft": false,
+      "prerelease": false,
+      "cfe_download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/product-cards-extension/v0.1.1/product-cards-extension-0.1.1.cfe",
+      "cfe_sha256": "239b30d7cd5b234ca46f8ab84e0246b522344979fc129b9ab980beccc2b1bad7",
+      "downloaded_assets_verified": true,
+      "published_at": "2026-11-25T05:46:31Z",
+      "source_commit": "5d8b788bba4f3d67bbfb75d16ac727fae85da684",
+      "previous_releases_rechecked_unchanged": 7,
+      "assets": [
+        {
+          "name": "product-cards-extension-0.1.1.cfe",
+          "size": 21400,
+          "digest": "sha256:239b30d7cd5b234ca46f8ab84e0246b522344979fc129b9ab980beccc2b1bad7"
+        },
+        {
+          "name": "product-cards-extension-0.1.1.json",
+          "size": 5541,
+          "digest": "sha256:aefcb2dcc4462ff5eb06fc556c1a9e93385e6f46883acce6006d44ca42eb169f"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 201,
+          "digest": "sha256:228bdbf8d9ce9e6050b24c5e79b376593b12f59d53ac83e7a228284d1039759c"
         }
       ]
     }
