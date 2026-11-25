@@ -362,10 +362,9 @@ final class WorkspaceStore: ObservableObject {
             message = "Сохранен пакет из \(batch.items.count) карточек. Остальные подтвержденные карточки остаются в проекте."
         } catch { self.error = error.localizedDescription }
     }
-    func webSearch(_ p: Product) {
-        let query = "\(p.brand) \(p.article) \(p.name)"
-        var parts = URLComponents(string: "https://yandex.ru/search/")!
-        parts.queryItems = [URLQueryItem(name: "text", value: query)]
-        if let url = parts.url { NSWorkspace.shared.open(url) }
+    func openImageSearch(_ product: Product) {
+        if let url = SearchQuery.googleImagesURL(for: product) {
+            NSWorkspace.shared.open(url)
+        }
     }
 }

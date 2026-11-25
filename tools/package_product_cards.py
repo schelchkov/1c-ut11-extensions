@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import platform
 import re
 from pathlib import Path
 import shutil
@@ -97,7 +98,7 @@ def main():
         "source_commit": commit,
         "platform": "macOS Apple Silicon",
         "minimum_target_macos": "13.0",
-        "tested_macos": "26.6.2",
+        "tested_macos": platform.mac_ver()[0],
         "native_checks_passed": int(summary.group(1)),
         "one_c": {
             "component": "configuration_extension",

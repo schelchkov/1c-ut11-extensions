@@ -39,6 +39,25 @@ public struct SearchHit: Codable {
 }
 
 public enum SearchQuery {
+    public static func googleImagesURL(for product: Product) -> URL? {
+        let query = [product.brand, product.article, product.name]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+
+        var parts = URLComponents()
+        parts.scheme = "https"
+        parts.host = "www.google.com"
+        parts.path = "/search"
+        parts.queryItems = [
+            URLQueryItem(name: "udm", value: "2"),
+            URLQueryItem(name: "q", value: query)
+        ]
+        // Google reads an unescaped plus as a space.
+        parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        return parts.url
+    }
+
     public static func make(for product: Product) -> [String] {
         let clean = product.name.replacingOccurrences(of: #"\([^)]*\)"#, with: " ", options: .regularExpression)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)

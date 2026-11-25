@@ -31,6 +31,21 @@ func foundCandidate() throws -> Candidate {
 }
 
 let checks: [(String, () throws -> Void)] = [
+    ("Поиск в браузере открывает Google Картинки и сохраняет знаки в запросе", {
+        let product = Product(id: "sample", code: "УТ-001", name: "Фильтр A&B + #1", article: "HU816X", brand: "Mann")
+        guard let url = SearchQuery.googleImagesURL(for: product),
+              let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            throw CardsError.invalid("Не удалось сформировать адрес поиска.")
+        }
+        try expect(parts.scheme == "https" && parts.host == "www.google.com" && parts.path == "/search",
+                   "Кнопка ведёт на другой адрес.")
+        try expect(parts.queryItems == [
+            URLQueryItem(name: "udm", value: "2"),
+            URLQueryItem(name: "q", value: "Mann HU816X Фильтр A&B + #1")
+        ], "Адрес не открывает картинки или искажает запрос.")
+        try expect(parts.percentEncodedQuery?.contains("%2B") == true,
+                   "Знак плюс в запросе будет прочитан как пробел.")
+    }),
     ("Новый черновик из 1С готовит описание без найденных страниц", {
         let p = product()
         var state = ProductState(product: p)

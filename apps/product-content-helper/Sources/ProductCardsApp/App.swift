@@ -202,7 +202,8 @@ struct DetailView: View {
                 }
                 HStack {
                     Button("Найти автоматически") { store.startSearch(ids: [state.id]) }.disabled(store.busy)
-                    Button("Поиск в браузере") { store.webSearch(p) }
+                    Button("Поиск в браузере") { store.openImageSearch(p) }
+                        .help("Открыть Google Картинки")
                     Spacer()
                     Button("Свое фото…") { store.ownPhoto(state.id) }
                 }
