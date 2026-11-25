@@ -31,6 +31,56 @@ func foundCandidate() throws -> Candidate {
 }
 
 let checks: [(String, () throws -> Void)] = [
+    ("Новый черновик из 1С готовит описание без найденных страниц", {
+        let p = product()
+        var state = ProductState(product: p)
+        let expected = "Товар: \(p.name)\nАртикул: \(p.article)\nСостояние: новый"
+        try expect(state.candidates.isEmpty && state.draft.description == expected, "Шаблон зависит от поиска или строки идут в другом порядке.")
+        state.draft.fields = ["description"]; state.draft.identityConfirmed = true
+        try state.approveDraft()
+        let pack = try build(state)
+        try expect(pack.items[0].fields.description == expected && pack.items[0].sourceURL == "Каталог 1С",
+                   "Базовый текст не выгружается без внешней ссылки.")
+        var withoutArticle = p; withoutArticle.article = "   "
+        try expect(ProductState(product: withoutArticle).draft.description ==
+                   "Товар: \(p.name)\nАртикул: не указан\nСостояние: новый", "Пропала строка отсутствующего артикула.")
+    }),
+    ("Найденное описание следует после шаблона и не дублируется", {
+        let p = product()
+        let catalog = Catalog(sourceId: "base", products: [p])
+        var state = ProductState(product: p)
+        let base = state.draft.description
+        let empty = try HTML.candidate(from: "<h1>Ravenol FO 5W-30 4л</h1>", url: URL(string: "https://example.com/without-description")!, product: p)
+        Enrichment.fill(empty, state: &state, catalog: catalog)
+        try expect(state.draft.description == base && state.draft.fieldSources?["description"] == nil,
+                   "Страница без описания подменила локальный шаблон.")
+        let found = try foundCandidate()
+        Enrichment.fill(found, state: &state, catalog: catalog)
+        Enrichment.fill(found, state: &state, catalog: catalog)
+        try expect(state.draft.description == base + "\nМоторное масло для подходящих двигателей." &&
+                   state.draft.fieldSources?["description"] == found.url, "Описание потерялось, продублировалось или попало перед шаблоном.")
+    }),
+    ("Обновление проекта дополняет пустые и перестраивает только старые автоматические черновики", {
+        let p = product()
+        var blank = ProductState(product: p); blank.draft.description = ""
+        var cached = ProductState(product: p)
+        var candidate = try foundCandidate()
+        candidate.description = "Товар: \(p.name).\nАртикул: \(p.article).\nХарактеристика.\nСостояние: новый."
+        cached.draft.description = candidate.description
+        cached.candidates = [candidate]
+        var manual = cached; manual.draft.description += "\nМоя правка"
+        var confirmed = try approved(); confirmed.draft.description = candidate.description
+        try confirmed.draft.approve()
+        var workspace = Workspace(catalog: Catalog(sourceId: "base", products: [p]))
+        workspace.engineVersion = 3; workspace.states = [blank, cached, manual, confirmed]
+        workspace.upgradeRules()
+        let fallback = ProductState(product: p).draft.description
+        try expect(workspace.states[0].draft.description == fallback &&
+                   workspace.states[1].draft.description == fallback + "\nХарактеристика.",
+                   "Не обновлены пустой черновик и старое автоматическое описание.")
+        try expect(workspace.states[2].draft == manual.draft && workspace.states[3].draft == confirmed.draft &&
+                   workspace.states[3].draft.approved, "Обновление изменило правку пользователя или подтверждённые данные.")
+    }),
     ("Фото товара из микроразметки важнее изображений меню", {
         let html = #"<nav><img src='/oil.jpg'></nav><img itemprop='image' src='/vic.jpeg' alt='VIC O115'><img src='/neighbour.jpg'>"#
         let p = Product(id: "1", code: "1", name: "VIC Фильтр O115", article: "O115", brand: "VIC")
@@ -151,8 +201,9 @@ let checks: [(String, () throws -> Void)] = [
     ("Сомнительный источник не заполняет данные автоматически", {
         var c = try foundCandidate(); c.brand = "Другой бренд"
         var state = ProductState(product: product())
+        let template = state.draft.description
         Enrichment.fill(c, state: &state, catalog: Catalog(sourceId: "", products: [state.product]))
-        try expect(state.draft.description.isEmpty && state.draft.countrySuggestion == nil, "Перенесены данные чужого товара.")
+        try expect(state.draft.description == template && state.draft.countrySuggestion == nil, "Перенесены данные чужого товара.")
     }),
     ("Новые реквизиты требуют подтверждения и сохраняют источник в пакете", {
         var state = try approved()

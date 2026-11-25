@@ -200,11 +200,21 @@ public struct ProductState: Codable, Identifiable {
     public var lookupStatus: String?
     public init(product: Product) {
         self.product = product; draft = Draft(); candidates = []; notes = []
+        if product.description.isBlank { draft.description = ProductDescription.make(for: product) }
+    }
+    public mutating func approveDraft() throws {
+        var next = draft
+        if next.sourceURL.isBlank && next.fields == ["description"] &&
+            next.description == ProductDescription.make(for: product) {
+            next.sourceURL = "Каталог 1С"
+        }
+        try next.approve()
+        draft = next
     }
 }
 
 public struct Workspace: Codable {
-    public var engineVersion: Int? = 3
+    public var engineVersion: Int? = 4
     public var catalog: Catalog
     public var states: [ProductState]
     public init(catalog: Catalog) {
@@ -220,21 +230,30 @@ public struct Workspace: Codable {
         }
     }
     public mutating func upgradeRules() {
-        guard engineVersion != 3 else { return }
+        let previous = engineVersion ?? 0
+        guard previous < 4 else { return }
         for i in states.indices {
-            if (engineVersion ?? 0) < 2 && !states[i].candidates.isEmpty {
+            if previous < 2 && !states[i].candidates.isEmpty {
                 states[i].draft.approval = nil; states[i].draft.confirmedAt = nil
                 states[i].notes.append("Обновлены правила сопоставления. Повторите подбор и подтверждение.")
             }
-            if states[i].product.isBulk {
+            if previous < 3 && states[i].product.isBulk {
                 states[i].draft.description = states[i].draft.description.replacingOccurrences(
                     of: "Продажа на розлив. Единицу продажи сверить с наименованием и учетом.",
                     with: "Продажа на розлив. Цена за 1 литр; 1 шт. в учете = 1 л.")
                 states[i].draft.approval = nil; states[i].draft.confirmedAt = nil
                 states[i].notes.append("Подтверждено правило для розлива: 1 шт. = 1 л. Проверьте обновленный текст.")
             }
+            let p = states[i].product
+            let d = states[i].draft
+            guard p.description.isBlank && !d.approved else { continue }
+            if d.description.isBlank {
+                states[i].draft.description = ProductDescription.make(for: p)
+            } else if states[i].candidates.contains(where: { $0.description == d.description }) {
+                states[i].draft.description = ProductDescription.updatingLegacy(d.description, for: p)
+            }
         }
-        engineVersion = 3
+        engineVersion = 4
     }
 }
 

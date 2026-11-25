@@ -144,35 +144,21 @@ public enum HTML {
             .contains(where: rawDescription.folded.contains) {
             rawDescription = facts["_details"] ?? ""
         }
-        var lines = ["Товар: \(product.name)."]
-        if !product.article.isEmpty { lines.append("Артикул: \(product.article).") }
-        if !rawDescription.isEmpty {
-            let summary = String(rawDescription.prefix(580))
-            lines.append(summary)
-        }
-        if product.isBulk {
-            lines.append("Продажа на розлив. Цена за 1 литр; 1 шт. в учете = 1 л.")
-        }
         // The manufacturer instruction for Ln2001 requires an external flushing
         // station. Preserve this restriction even when it is absent from SEO metadata.
         let manufacturerLn2001 = product.brand.folded == "lavr" &&
             article.compactIdentifier == "ln2001" && title.folded.contains("ml101") &&
             (url.host == "lavr.ru" || url.host?.hasSuffix(".lavr.ru") == true)
-        if manufacturerLn2001 ||
-            product.article.folded == "ln2001" && plain(html).folded.contains("не заливать в топливный бак") {
-            lines.append("Не заливать в топливный бак.")
-        }
-        lines.append("Состояние: новый.")
+        let needsInstruction = manufacturerLn2001 ||
+            product.article.folded == "ln2001" && pageText.folded.contains("не заливать в топливный бак")
         var warnings = Identity.warnings(product: product, title: title, article: article)
         if product.isBulk {
             warnings.append("Товар продается на розлив: 1 шт. = 1 л. Фото заводской тары требует отдельной сверки способа продажи.")
         }
         if rawDescription.isEmpty { warnings.append("На странице не найдено структурированное описание. Дополните текст по первоисточнику.") }
         if images.isEmpty { warnings.append("Изображения не найдены в HTML. Добавьте фото вручную.") }
-        let description = lines.joined(separator: "\n")
-        guard description.utf16.count <= 1024 else {
-            throw CardsError.invalid("Полученное описание длиннее 1024 символов. Выберите другую страницу или подготовьте текст вручную.")
-        }
+        let description = ProductDescription.make(for: product, details: String(rawDescription.prefix(580)),
+                                                  instruction: needsInstruction ? "Не заливать в топливный бак." : nil)
         return Candidate(url: url.absoluteString, title: title, description: description,
                          article: article, images: images, warnings: warnings,
                          fetchedAt: ISO8601DateFormatter().string(from: Date()),

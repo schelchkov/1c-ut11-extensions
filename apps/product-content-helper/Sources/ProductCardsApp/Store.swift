@@ -42,12 +42,13 @@ final class WorkspaceStore: ObservableObject {
                 let original = try Data(contentsOf: file)
                 var restored = try JSONCodec.decode(Workspace.self, from: original)
                 try restored.catalog.validate()
-                let changed = restored.engineVersion != 3
-                let backup = home.appendingPathComponent("workspace.before-0.2.0.json")
+                let previousVersion = restored.engineVersion
+                restored.upgradeRules()
+                let changed = restored.engineVersion != previousVersion
+                let backup = home.appendingPathComponent("workspace.before-0.4.1.json")
                 if changed && !FileManager.default.fileExists(atPath: backup.path) {
                     try original.write(to: backup, options: .atomic)
                 }
-                restored.upgradeRules()
                 workspace = restored; selected = restored.states.first?.id
                 message = "Продолжена сохраненная работа. \(restored.states.count) товаров."
                 if changed { save() }
@@ -296,7 +297,7 @@ final class WorkspaceStore: ObservableObject {
         do {
             _ = try Exchange.articleCorrection(catalog: workspace!.catalog, product: workspace!.states[i].product,
                                                draft: workspace!.states[i].draft)
-            try workspace!.states[i].draft.approve()
+            try workspace!.states[i].approveDraft()
             message = "Карточка подтверждена. Изменение текста или фото отменит подтверждение."
             save()
         } catch { self.error = error.localizedDescription }

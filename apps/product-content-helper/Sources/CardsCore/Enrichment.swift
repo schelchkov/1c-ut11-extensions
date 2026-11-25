@@ -46,8 +46,13 @@ public enum Enrichment {
         }
         if d.sourceURL.isBlank || explicitlyChosen { d.sourceURL = candidate.url; d.sourceTitle = candidate.title }
         if !p.description.isBlank { d.fields.removeAll { $0 == "description" } }
-        if p.description.isBlank && d.description.isBlank {
-            d.description = candidate.description; sources["description"] = candidate.url
+        if p.description.isBlank && !d.approved {
+            let base = ProductDescription.make(for: p)
+            let enriched = ProductDescription.updatingLegacy(candidate.description, for: p)
+            if d.description == base && !enriched.isBlank && enriched != base {
+                d.description = enriched
+                sources["description"] = candidate.url
+            }
         }
         if p.article.isBlank && d.article.isBlank && !candidate.article.isBlank && candidate.article.utf16.count <= 50 {
             d.article = candidate.article; sources["article"] = candidate.url; select("article")
