@@ -1,0 +1,107 @@
+{
+  "checkedLocalDate": "2026-11-22",
+  "status": "published_and_verified",
+  "repository": "schelchkov/1c-ut11-extensions",
+  "release": {
+    "id": 454441507,
+    "tag": "tsd-stocktaking-app/v0.1.1-dev",
+    "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/tsd-stocktaking-app/v0.1.1-dev",
+    "publishedAt": "2026-11-22T12:47:40Z",
+    "prerelease": true,
+    "sourceCommit": "eeb4c81575ff1b29fee2ad05d531cd252900d554"
+  },
+  "apkDownloadUrl": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/tsd-stocktaking-0.1.1-dev-debug.apk",
+  "assets": [
+    {
+      "id": 779039806,
+      "name": "CHANGES.md",
+      "bytes": 2931,
+      "digest": "sha256:11400b6a667051c7bd624c266726d023b60330e446ac120d492840e9059cf15c",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/CHANGES.md"
+    },
+    {
+      "id": 779039804,
+      "name": "INSTALL.md",
+      "bytes": 3864,
+      "digest": "sha256:94f10568754f36d26f342ceb7eb0e5f067cb0b7c863be4f7ee7cc38d6d01bba5",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/INSTALL.md"
+    },
+    {
+      "id": 779039798,
+      "name": "manifest.json",
+      "bytes": 1691,
+      "digest": "sha256:95788e3cbe7f31f2b79dcd13cf6661aa51c96d0c1ca0792d303e578a2b00734c",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/manifest.json"
+    },
+    {
+      "id": 779039778,
+      "name": "screen-counting.png",
+      "bytes": 62155,
+      "digest": "sha256:044717e3476aba0e44b68278f35fba23482d56be5119bd897bcc7c32962bb946",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/screen-counting.png"
+    },
+    {
+      "id": 779039828,
+      "name": "screen-day-closed.png",
+      "bytes": 63199,
+      "digest": "sha256:bca9e48d5e530d3f16b7a331c914ce0abd987ef890f41882cf4a68a45465bb65",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/screen-day-closed.png"
+    },
+    {
+      "id": 779039830,
+      "name": "screen-large-csv.png",
+      "bytes": 66649,
+      "digest": "sha256:58297dd7fb3f79d1c6b63b4860a3a525fbdbcb591b13c7823bca9ba5095de0ab",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/screen-large-csv.png"
+    },
+    {
+      "id": 779039792,
+      "name": "SHA256SUMS",
+      "bytes": 797,
+      "digest": "sha256:1fe1e7c51a54bd4a6709bbfba30f7c24eb086a2305dbb437c0a8e81b0fe2cff1",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/SHA256SUMS"
+    },
+    {
+      "id": 779039833,
+      "name": "tsd-stocktaking-0.1.1-dev-debug.apk",
+      "bytes": 126247,
+      "digest": "sha256:52c72d96d59c678871a8cf29bc9f2c7b5bed269d554fa2a72dabc40cf448442d",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/tsd-stocktaking-0.1.1-dev-debug.apk"
+    },
+    {
+      "id": 779039834,
+      "name": "tsd-stocktaking-0.1.1-dev-sources.zip",
+      "bytes": 578524,
+      "digest": "sha256:1f6d8259c22dbfa29adb4cff72e125dc960d7950ab1efe6463bb283b289986e8",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/tsd-stocktaking-0.1.1-dev-sources.zip"
+    },
+    {
+      "id": 779039849,
+      "name": "tsd-stocktaking-0.1.1-dev.zip",
+      "bytes": 815179,
+      "digest": "sha256:cfcd435042336d6cfb8ac66ce1dbdf026da88dfb0d31fcfc14656a8d8610410d",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.1-dev/tsd-stocktaking-0.1.1-dev.zip"
+    }
+  ],
+  "verification": {
+    "manifestAndLocalHashesMatched": true,
+    "githubServerDigestsMatched": true,
+    "allAssetsDownloadedAndComparedByteForByte": true,
+    "sourceFilesVerifiedAgainstGitTree": 71,
+    "previousReleasesUnchanged": [
+      454373008,
+      444200231,
+      444130154,
+      442504461,
+      442504533,
+      442504406
+    ],
+    "previousTsdTagUnchanged": "8a59a010bd24ac09bfc13e25265cb1fb650e96c5",
+    "previousLocalApkUnchanged": true,
+    "mainReadmeCommit": "b2f54569e19050f9d61b53cf50df5d8e2e292a5c",
+    "mainCommitChangedOnlyReadme": true,
+    "appSourceMergedIntoMain": false,
+    "physicalUrovoRetestPending": true,
+    "oneCDatabasesChanged": false
+  }
+}

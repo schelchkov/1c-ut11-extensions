@@ -1,0 +1,64 @@
+{
+  "verifiedLocalDate": "2026-11-22",
+  "releaseId": 454373008,
+  "releaseUrl": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/tsd-stocktaking-app/v0.1.0-dev",
+  "tag": "tsd-stocktaking-app/v0.1.0-dev",
+  "sourceCommit": "8a59a010bd24ac09bfc13e25265cb1fb650e96c5",
+  "prerelease": true,
+  "assets": [
+    {
+      "name": "INSTALL.md",
+      "size": 5838,
+      "sha256": "efa9b73631d02213ab48f13415b8ef9f9f9175bd8f24164f89a7891c01bc4a07",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/INSTALL.md"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 536,
+      "sha256": "17af2748212a59ce00f8b9ea5cafcad3779e25f022e7ab4e6fb63897b427228c",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/SHA256SUMS"
+    },
+    {
+      "name": "example-act-demo.csv",
+      "size": 651,
+      "sha256": "70c3360a3b12acb87df858a36c2efb1d9a9d109cc994217f33fb4b93bdbf1376",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/example-act-demo.csv"
+    },
+    {
+      "name": "manifest.json",
+      "size": 1388,
+      "sha256": "e3dc0f2cbd079a7ca7065ac36f4e02cfa7f246fa89b848b4cf88636556f9fd60",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/manifest.json"
+    },
+    {
+      "name": "screen-counting.png",
+      "size": 62734,
+      "sha256": "65ce74aa8b6b0364631e53c2be90e41731a85bc120c0c6e955e448233740cbb7",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/screen-counting.png"
+    },
+    {
+      "name": "tsd-stocktaking-0.1.0-dev-debug.apk",
+      "size": 216147,
+      "sha256": "bf035f4762dbfbe68584a92a10153bed459aee0bc5ca3843db8c4dbc8e76e142",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/tsd-stocktaking-0.1.0-dev-debug.apk"
+    },
+    {
+      "name": "tsd-stocktaking-0.1.0-dev-sources.zip",
+      "size": 114115,
+      "sha256": "9d0ab7f2f366d56cb6b8152ae38993710ded88d59b81b8f64c3c6bd97717eefa",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/tsd-stocktaking-0.1.0-dev-sources.zip"
+    },
+    {
+      "name": "tsd-stocktaking-0.1.0-dev.zip",
+      "size": 222561,
+      "sha256": "08461cab0519c07c3188c76ed9ec675b66fbc2c50b4da204a5a55d520a541aaf",
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/tsd-stocktaking-0.1.0-dev.zip"
+    }
+  ],
+  "allAssetsDownloadedAndByteCompared": true,
+  "previousReleasesUnchanged": 5,
+  "apkUrl": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v0.1.0-dev/tsd-stocktaking-0.1.0-dev-debug.apk",
+  "readmeCommit": "3392d55088ebcf157968467218ab2aaf489c8786",
+  "readmeUrl": "https://github.com/schelchkov/1c-ut11-extensions/blob/main/README.md",
+  "readmeVerified": true
+}
