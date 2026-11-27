@@ -1,28 +1,68 @@
 # macOS / editor workspace files
 .DS_Store
+._*
+Thumbs.db
+Desktop.ini
 .idea/
 .vscode/
 *.swp
 *~
 __pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Local configuration, credentials and diagnostics
 .env
 .env.*
 !.env.example
+.envrc
+.netrc
+.npmrc
+.pypirc
+credentials.local.*
+secrets.local.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
 local/
 *.log
+*.dmp
+*.dump
+EventLog.xml
+logcfg.xml
+logcfg.xml.off
+/report.json
+/1C-TechLog*/
+1C-TechLog*.7z
 
 # Local reference sources and database exports
 /reference/
-*.dt
-*.cf
-*.cfu
-*.1CD
-*.1CL
-*.v8i
+*.[dD][tT]
+*.[cC][fF]
+*.[cC][fF][uU]
+*.[eE][pP][fF]
+*.[eE][rR][fF]
+*.1[cC][dD]
+*.1[cC][lL]
+*.[vV]8[iI]
 
 # Build output (distribute approved .cfe files through releases)
-/build/
+build/
 /dist/
-*.cfe
+*.[cC][fF][eE]
+*.apk
+*.aab
+*.app/
+.build/
+.swiftpm/
+DerivedData/
+.gradle/
+local.properties
+*.xcuserstate
+xcuserdata/
