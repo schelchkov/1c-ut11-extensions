@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns="http://v8.1c.ru/v8/tech-log">
+    <log location="C:\1C-WebLicenseTrace" history="1">
+        <event><eq property="name" value="LIC"/></event>
+        <event><eq property="name" value="HASP"/></event>
+        <event><eq property="name" value="EXCP"/></event>
+        <property name="all"/>
+    </log>
+</config>

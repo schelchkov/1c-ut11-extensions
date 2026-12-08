@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace WarehouseCount {
+    internal sealed class Choice {
+        public string id { get; set; }
+        public string name { get; set; }
+        public string display;
+        public override string ToString() { return display ?? name; }
+    }
+    internal sealed class Options {
+        public Choice[] warehouses { get; set; }
+        public Choice[] prices { get; set; }
+        public Choice[] organizations { get; set; }
+    }
+    internal sealed class BaseEntry {
+        public string Name, Cluster, Database;
+        public override string ToString() { return Name; }
+        public static IEnumerable<BaseEntry> Read() {
+            string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"1C","1CEStart","ibases.v8i");
+            if (!File.Exists(path)) yield break;
+            string section="";
+            foreach (string line in File.ReadLines(path)) {
+                if (line.StartsWith("[") && line.EndsWith("]")) section=line.Substring(1,line.Length-2);
+                if (!line.StartsWith("Connect=",StringComparison.OrdinalIgnoreCase)) continue;
+                var cluster=Regex.Match(line,@"\bSrvr=""([^""]+)""",RegexOptions.IgnoreCase);
+                var db=Regex.Match(line,@"\bRef=""([^""]+)""",RegexOptions.IgnoreCase);
+                if (cluster.Success && db.Success) yield return new BaseEntry {Name=section,Cluster=cluster.Groups[1].Value,Database=db.Groups[1].Value};
+            }
+        }
+    }
+
+    internal sealed class MainWindow : Form {
+        readonly TextBox cluster=new TextBox(), database=new TextBox(), login=new TextBox(), pass=new TextBox();
+        readonly TextBox token=new TextBox(), url=new TextBox(), journal=new TextBox();
+        readonly ComboBox bases=ListBox(), warehouse=ListBox(), org=ListBox(), price=ListBox(), ip=ListBox();
+        readonly Button read=new Button(), start=new Button(), stop=new Button();
+        volatile Bridge server;
+        bool running;
+        private static ComboBox ListBox() { return new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList }; }
+        public MainWindow() {
+            Text="Ревизия склада · программа обмена"; AutoScaleMode=AutoScaleMode.Font;
+            Font=new Font("Segoe UI",10); MinimumSize=new Size(650,690); Size=new Size(740,780);
+            var grid=new TableLayoutPanel { Dock=DockStyle.Fill, Padding=new Padding(16), ColumnCount=2, AutoScroll=true };
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,190)); grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            Controls.Add(grid);
+            Add(grid,"База из списка 1С",bases); Add(grid,"Сервер 1С",cluster); Add(grid,"Имя тестовой базы",database);
+            Add(grid,"Пользователь 1С",login); pass.UseSystemPasswordChar=true; Add(grid,"Пароль 1С",pass);
+            read.Text="Получить список из 1С"; Add(grid,"",read);
+            Add(grid,"Склад",warehouse); Add(grid,"Организация",org); Add(grid,"Розничный вид цены",price);
+            Add(grid,"IP компьютера",ip); Add(grid,"Пароль ТСД",token);
+            var buttons=new FlowLayoutPanel { AutoSize=true }; start.Text="Запустить"; stop.Text="Остановить";
+            buttons.Controls.Add(start); buttons.Controls.Add(stop); Add(grid,"Обмен с ТСД",buttons);
+            url.ReadOnly=true; Add(grid,"Адрес для ТСД",url); journal.Multiline=true; journal.ReadOnly=true;
+            journal.ScrollBars=ScrollBars.Vertical; journal.Height=130; Add(grid,"Сообщения",journal);
+            byte[] random=new byte[9]; using (var gen=RandomNumberGenerator.Create()) gen.GetBytes(random);
+            token.Text=BitConverter.ToString(random).Replace("-","").ToLowerInvariant();
+            foreach (var address in NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up)
+                .SelectMany(n=>n.GetIPProperties().UnicastAddresses).Select(a=>a.Address)
+                .Where(a=>a.AddressFamily==AddressFamily.InterNetwork).Distinct()
+                .OrderByDescending(a=>a.GetAddressBytes()[0]==100 && a.GetAddressBytes()[1]>=64 && a.GetAddressBytes()[1]<128)) ip.Items.Add(address.ToString());
+            if (ip.Items.Count>0) ip.SelectedIndex=0;
+            bases.SelectedIndexChanged+=(s,e)=>{var b=bases.SelectedItem as BaseEntry; if(b!=null){cluster.Text=b.Cluster;database.Text=b.Database;}};
+            foreach (var b in BaseEntry.Read()) bases.Items.Add(b);
+            foreach (var field in new[]{cluster,database,login,pass}) field.TextChanged+=(s,e)=>ClearOptions();
+            read.Click+=(s,e)=>LoadOptions(); start.Click+=(s,e)=>Start(); stop.Click+=(s,e)=>{var current=server; if (current!=null) current.Dispose();};
+            FormClosing+=(s,e)=>{var current=server; if(current!=null) current.Dispose();};
+            State(false);
+            Log("Выберите тестовую базу или заполните сервер и имя базы. Для входа от имени Windows оставьте пользователя пустым.");
+        }
+        private void Add(TableLayoutPanel grid,string caption,Control field) {
+            int row=grid.RowCount++;
+            grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            grid.Controls.Add(new Label {Text=caption,AutoSize=true,Anchor=AnchorStyles.Left},0,row);
+            field.Dock=DockStyle.Top; field.Margin=new Padding(3,3,3,5);
+            grid.Controls.Add(field,1,row);
+        }
+        private void Ui(Action action) { if (!IsDisposed && IsHandleCreated) { try { BeginInvoke(action); } catch (InvalidOperationException) {} } }
+        private void Log(string value) { journal.AppendText(DateTime.Now.ToString("HH:mm:ss")+"  "+value+Environment.NewLine); }
+        private void ClearOptions() { foreach(var list in new[]{warehouse,org,price}) list.Items.Clear(); start.Enabled=false; url.Clear(); }
+        private void State(bool busy) {
+            running=busy;
+            foreach(Control c in new Control[]{cluster,database,login,pass,bases,warehouse,org,price,ip,token,read}) c.Enabled=!busy;
+            start.Enabled=!busy && warehouse.Items.Count>0 && org.Items.Count>0 && price.Items.Count>0;
+            stop.Enabled=busy && server!=null;
+        }
+        private static void Fill(ComboBox combo, Choice[] values) {
+            combo.Items.Clear();
+            if(values!=null) {
+                foreach(var group in values.GroupBy(v => v.name,StringComparer.CurrentCultureIgnoreCase)) {
+                    foreach(var value in group) {
+                        if(group.Count()>1) value.display=value.name+" ("+value.id.Substring(0,8)+")";
+                        combo.Items.Add(value);
+                    }
+                }
+            }
+            if(combo.Items.Count==1) combo.SelectedIndex=0;
+        }
+        private void Run(Action<OneC> action) {
+            if (running) return;
+            var host=cluster.Text.Trim(); var db=database.Text.Trim(); var user=login.Text.Trim(); var password=pass.Text;
+            if(host.Length==0 || db.Length==0) {Log("Укажите сервер 1С и имя тестовой базы."); return;}
+            State(true);
+            var thread=new Thread(()=>{
+                try { using(var connection=new OneC(host,db,user,password)) action(connection); }
+                catch(Exception ex) { Ui(()=>Log(ex.GetBaseException().Message)); }
+                finally { Ui(()=>State(false)); }
+            });
+            thread.IsBackground=true; thread.SetApartmentState(ApartmentState.STA); thread.Start();
+        }
+        private void LoadOptions() {
+            ClearOptions(); Log("Подключение к 1С…");
+            Run(c=>{
+                var opts=Bridge.Json().Deserialize<Options>(c.Call("settings","{}","",""));
+                Ui(()=>{Fill(warehouse,opts.warehouses);Fill(org,opts.organizations);Fill(price,opts.prices);Log("Списки получены. Выберите склад, организацию и вид розничной цены.");});
+            });
+        }
+        private void Start() {
+            var w=warehouse.SelectedItem as Choice; var o=org.SelectedItem as Choice; var p=price.SelectedItem as Choice;
+            if(w==null || o==null || p==null || ip.SelectedItem==null) {Log("Выберите склад, организацию, вид цены и IP.");return;}
+            var secret=token.Text;
+            if(secret.Length<8 || secret.Contains(":")) {Log("Задайте пароль ТСД длиной от 8 символов без двоеточия.");return;}
+            string prefix="http://"+ip.SelectedItem+":8765/"+Bridge.Instance(cluster.Text.Trim(),database.Text.Trim(),w.id,p.id,o.id)+"/";
+            if(MessageBox.Show("При завершении дня программа проведет документы в базе «"+database.Text+"» по складу «"+w.name+"» и организации «"+o.name+"». Запустить обмен на тестовой копии?","Запуск ревизии",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) return;
+            Run(c=>{
+                using(var bridge=new Bridge(prefix,secret,w.id,p.id,o.id,c.Call,msg=>Ui(()=>Log(msg)))) {
+                    try { bridge.Start(); } catch(HttpListenerException ex) {
+                        if(ex.ErrorCode!=5) throw;
+                        Ui(()=>Reserve(prefix)); return;
+                    }
+                    server=bridge;
+                    Ui(()=>{url.Text=prefix;stop.Enabled=true;Log("Ожидание ТСД. Логин терминала — tsd. Оставьте это окно открытым.");});
+                    try { bridge.Serve(); } finally {server=null; Ui(()=>{url.Clear();Log("Обмен остановлен.");});}
+                }
+            });
+        }
+        private void Reserve(string prefix) {
+            if(MessageBox.Show("Windows требует разрешить прослушивание адреса "+prefix+" для вашей учетной записи. Разрешить этот адрес?","Доступ к порту",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
+            var sid=WindowsIdentity.GetCurrent().User.Value;
+            try {
+                using(var process=Process.Start(new ProcessStartInfo("netsh.exe","http add urlacl url="+prefix+" sddl=D:(A;;GX;;;"+sid+")"){UseShellExecute=true,Verb="runas"})) {
+                    process.WaitForExit(); Log(process.ExitCode==0 ? "Адрес разрешен. Нажмите «Запустить»." : "Windows вернула код "+process.ExitCode+". Проверьте права на адрес.");
+                }
+            } catch(System.ComponentModel.Win32Exception ex){Log(ex.Message);}
+        }
+    }
+
+    internal static class Program {
+        [STAThread] static void Main() {
+            if (Environment.Is64BitProcess && Type.GetTypeFromProgID("V83.COMConnector")==null) {
+                using (var registry = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.ClassesRoot,Microsoft.Win32.RegistryView.Registry32))
+                using (var key = registry.OpenSubKey(@"V83.COMConnector\CLSID")) {
+                    string alternate = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"TsdBridge32.exe");
+                    if (key!=null && File.Exists(alternate)) {
+                        Process.Start(alternate);
+                        return;
+                    }
+                }
+            }
+            Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new MainWindow());
+        }
+    }
+}
