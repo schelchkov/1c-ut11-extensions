@@ -75,7 +75,7 @@ final class HttpGateway implements Gateway {
     }
     private byte[] request(String method, String path, JSONObject body) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URI(base + path).toURL().openConnection();
-        connection.setRequestMethod(method); connection.setConnectTimeout(4000); connection.setReadTimeout(8000);
+        connection.setRequestMethod(method); connection.setConnectTimeout(4000); connection.setReadTimeout(path.equals("/v1/state") || path.startsWith("/v1/operations/") ? 180000 : 15000);
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Accept", "application/json, image/*, text/csv");
         if (!authorization.isEmpty()) connection.setRequestProperty("Authorization", authorization);
@@ -89,7 +89,7 @@ final class HttpGateway implements Gateway {
             int status = connection.getResponseCode();
             boolean success = status >= 200 && status < 300;
             byte[] response;
-            try (InputStream input = success ? connection.getInputStream() : connection.getErrorStream()) { response = limited(input); }
+            try (InputStream input = success ? connection.getInputStream() : connection.getErrorStream()) { response = limited(input, path.startsWith("/v1/reports/") ? 16 * 1024 * 1024 : 1024 * 1024); }
             if (!success) {
                 String message = "Сервис ответил HTTP " + status, code = "HTTP";
                 if (response.length > 0) {
@@ -102,12 +102,12 @@ final class HttpGateway implements Gateway {
             return response;
         } finally { connection.disconnect(); }
     }
-    private static byte[] limited(InputStream input) throws Exception {
+    private static byte[] limited(InputStream input, int limit) throws Exception {
         if (input == null) return new byte[0];
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192]; int read;
             while ((read = input.read(buffer)) != -1) {
-                if (out.size() + read > 1024 * 1024) throw new java.io.IOException("Ответ сервиса превышает 1 МБ");
+                if (out.size() + read > limit) throw new java.io.IOException("Ответ превышает допустимый размер");
                 out.write(buffer, 0, read);
             }
             return out.toByteArray();

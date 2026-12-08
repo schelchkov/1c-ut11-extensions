@@ -25,6 +25,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                 testHttpAddresses();
                 localScenario();
                 rollingPhotoScenario();
+                if (arguments != null && arguments.containsKey("bridgeBase")) bridgeScenario(arguments.getString("bridgeBase"));
                 if (arguments != null && arguments.containsKey("testBase")) networkScenario(arguments.getString("testBase"));
             }
             result.putString("stream", "\nAndroid checks passed: " + checks + "\n");
@@ -234,6 +235,16 @@ public final class SmokeInstrumentation extends Instrumentation {
         check(page.getJSONObject(49).getInt("seq") == 10000, "Последняя позиция");
         check(gateway.catalog(10000, 50).length() == 0, "Конец каталога без повторения");
     }
+    private void bridgeScenario(String url) throws Exception {
+        Gateway bridge = new HttpGateway(url, "tsd", "terminalpass");
+        String day = bridge.state().getString("dayId");
+        JSONObject scan = bridge.scan("fixture-context", "00123", false);
+        check("7.25".equals(scan.getString("expected")), "Остаток через программу Windows");
+        JSONObject closed = bridge.mutate("close-day", request().put("dayId", day));
+        check(closed.getJSONArray("documents").length() == 1, "Ответ на завершение дня через программу Windows");
+        check(bridge.report(day).contains("Недостача;150"), "Проверка суммы акта через программу Windows");
+    }
+
     private void networkScenario(String url) throws Exception {
         Gateway remote = new HttpGateway(url, "", "");
         JSONObject state = remote.state(), current = state.getJSONObject("current");

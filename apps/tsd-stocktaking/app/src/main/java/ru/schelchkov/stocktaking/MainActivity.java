@@ -257,7 +257,7 @@ public final class MainActivity extends Activity {
     private void render(JSONObject next) throws Exception {
         if (current != null && current.optString("id").equals(draftItem)) draftText = quantity.getText().toString();
         state = next; current = next.optJSONObject("current"); unconfirmed = null; photoGeneration++;
-        modeText.setText(gateway.demo() ? "ДЕМОНСТРАЦИЯ · без подключения к 1С" : "ТЕСТОВЫЙ СЕРВИС · протокол 1");
+        modeText.setText(gateway.demo() ? "ДЕМОНСТРАЦИЯ · без подключения к 1С" : "ОБМЕН · тестовая база");
         progressText.setText(getString(R.string.progress, next.getInt("done"), next.getInt("total"), next.getInt("deferredCount")));
         demoButton.setVisibility(gateway.demo() ? View.VISIBLE : View.GONE);
         lastBarcode = ""; scanText.setText("Сканируйте упаковку");
@@ -300,8 +300,16 @@ public final class MainActivity extends Activity {
             if (!guard.matches(ticket)) return;
             String verdict = result.getString("status");
             if ("match".equals(verdict)) {
+                if (result.has("expected")) {
+                    BigDecimal measured = new BigDecimal(result.getString("expected"));
+                    stockText.setText(getString(R.string.stock_quantity, Quantity.display(measured), current.getString("unit")));
+                    current.put("expected", measured.toPlainString());
+                }
                 if (!guard.allow(ticket, result.getString("validationId"))) return;
-                scanText.setText(getString(R.string.barcode_checked, barcode)); quantityHint(getString(R.string.quantity_hint, current.getString("unit")));
+                String scanLabel = getString(R.string.barcode_checked, barcode);
+                if (!result.optString("package").isEmpty()) scanLabel += " · " + result.optString("package");
+                scanText.setText(scanLabel);
+                quantityHint(getString(R.string.quantity_hint, current.getString("unit")));
                 quantity.setEnabled(true); quantity.requestFocus(); quantity.setSelection(quantity.length());
                 quantity.post(() -> {
                     if (!busy && current != null && guard.phase() == FlowGuard.Phase.READY) quantity.requestFocus();
@@ -357,7 +365,7 @@ public final class MainActivity extends Activity {
             }, next -> {
                 if ("save".equals(kind)) { draftItem = ""; draftText = ""; }
                 render(next);
-                if ("close-day".equals(kind)) status(gateway.demo() ? "Учебный день завершен. Данные 1С не изменялись" : "Тестовая дневная часть завершена", false);
+                if ("close-day".equals(kind)) status(gateway.demo() ? "Учебный день завершен. Данные 1С не изменялись" : "День завершен. Акт доступен для сохранения.", false);
             });
         } catch (Exception error) { failure(error); }
     }
@@ -382,7 +390,7 @@ public final class MainActivity extends Activity {
         }
         show(new AlertDialog.Builder(this).setTitle(gateway.demo() ? "Завершить учебный день?" : "Завершить тестовый день?")
             .setMessage("Сохранено позиций за день: " + state.optInt("dayCount") + ". Отложенные товары останутся на проверке."
-                + (gateway.demo() ? "\n\nИзменятся только учебные остатки внутри приложения. Связи с 1С нет." : "\n\nОперацию выполнит настроенный тестовый сервис."))
+                + (gateway.demo() ? "\n\nИзменятся только учебные остатки внутри приложения. Связи с 1С нет." : "\n\nПри подключении к УТ будут проведены документы в выбранной базе."))
             .setNegativeButton("Продолжить работу", null)
             .setPositiveButton("Завершить", (d, which) -> { dialog = null; mutate("close-day", object("dayId", state.optString("dayId"))); }));
     }
@@ -408,8 +416,8 @@ public final class MainActivity extends Activity {
     private void showMenu() {
         if (busy) return;
         String[] entries = gateway.demo()
-            ? new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Тестовый HTTP-сервис", "Учебный приход +1 (проверка конфликта)", "О приложении"}
-            : new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Тестовый HTTP-сервис", "Учебный режим", "О приложении"};
+            ? new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Учебный приход +1 (проверка конфликта)", "О приложении"}
+            : new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Учебный режим", "О приложении"};
         show(new AlertDialog.Builder(this).setTitle("Ревизия склада").setItems(entries, (d, which) -> {
             dialog = null;
             switch (which) {
@@ -423,7 +431,7 @@ public final class MainActivity extends Activity {
                     break;
                 default:
                     show(new AlertDialog.Builder(this).setTitle("Версия " + BuildConfig.VERSION_NAME)
-                        .setMessage("Первая тестовая версия для UROVO DT40.\n\nДемо: 10 000 учебных товаров, локальное сохранение и CSV.\n\nАдаптер УТ и проведение документов 1С пока не реализованы. Поддержка сканера требует проверки на устройстве.")
+                        .setMessage("Первая тестовая версия для UROVO DT40.\n\nДемо: 10 000 учебных товаров, локальное сохранение и CSV.\n\nВ режиме обмена программа на Windows подключается к тестовой УТ. Завершение дня проводит складские документы.")
                         .setPositiveButton("Понятно", null));
             }
         }));
@@ -443,12 +451,12 @@ public final class MainActivity extends Activity {
     }
     private void connectionSettings() {
         LinearLayout fields = paddedColumn();
-        fields.addView(text("Нужен совместимый тестовый сервис протокола 1. Готового подключения к вашей УТ пока нет. Пароль хранится только в памяти до закрытия приложения.", 13, INK, false));
-        EditText url = input("https://server/stocktaking"); url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        fields.addView(text("Введите адрес и пароль из окна программы «Ревизия склада» на компьютере. Логин терминала — tsd.", 13, INK, false));
+        EditText url = input("Адрес из окна на компьютере"); url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         url.setText(preferences.getString("testUrl", "")); fields.addView(url);
-        EditText login = input("Пользователь"); login.setText(preferences.getString("testLogin", "")); fields.addView(login);
+        EditText login = input("Пользователь"); login.setText(preferences.getString("testLogin", "tsd")); fields.addView(login);
         EditText password = input("Пароль"); password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); fields.addView(password);
-        show(new AlertDialog.Builder(this).setTitle("Тестовый сервис").setView(fields).setNegativeButton("Отмена", null)
+        show(new AlertDialog.Builder(this).setTitle("Подключение к компьютеру").setView(fields).setNegativeButton("Отмена", null)
             .setPositiveButton("Подключить", (d, which) -> {
                 dialog = null;
                 try {
@@ -465,7 +473,7 @@ public final class MainActivity extends Activity {
         }
         gateway = target; current = null; state = null; guard.clear(); unconfirmed = null;
         nameText.setText("Подключение…"); articleText.setText(""); stockText.setText(""); quantity.setText("");
-        modeText.setText(target.demo() ? "ДЕМОНСТРАЦИЯ · без подключения к 1С" : "ТЕСТОВЫЙ СЕРВИС · протокол 1");
+        modeText.setText(target.demo() ? "ДЕМОНСТРАЦИЯ · без подключения к 1С" : "ОБМЕН · тестовая база");
         task("Подключение и восстановление прогресса…", () -> {
             PendingStore.Pending pending = pendingStore.get(target.profile());
             return pending == null ? target.state() : replay(target, pending);

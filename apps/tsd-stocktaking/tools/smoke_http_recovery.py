@@ -65,7 +65,7 @@ def click(root, text):
 
 def connect():
     click(wait_for("Проверено"), "Меню")
-    click(wait_for("Тестовый HTTP-сервис"), "Тестовый HTTP-сервис")
+    click(wait_for("Подключение к компьютеру"), "Подключение к компьютеру")
     root = wait_for("Тестовый сервис")
     fields = [n for n in root.iter("node") if n.get("class") == "android.widget.EditText"]
     value = fields[0].get("text", "")
