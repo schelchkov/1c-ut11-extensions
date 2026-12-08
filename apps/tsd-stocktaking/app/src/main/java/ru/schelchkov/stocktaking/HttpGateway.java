@@ -19,8 +19,8 @@ final class HttpGateway implements Gateway {
         if (uri.getHost() == null || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null)
             throw new IllegalArgumentException("Укажите адрес сервиса без логина, запроса и фрагмента");
         boolean https = "https".equalsIgnoreCase(uri.getScheme());
-        if (!https && !(BuildConfig.DEBUG && "http".equalsIgnoreCase(uri.getScheme()) && localAddress(uri.getHost())))
-            throw new IllegalArgumentException("Нужен HTTPS. В тестовой сборке HTTP допустим только для локального IP");
+        if (!https && !(BuildConfig.DEBUG && "http".equalsIgnoreCase(uri.getScheme()) && testHttpAddress(uri.getHost())))
+            throw new IllegalArgumentException("Нужен HTTPS. В тестовой сборке HTTP доступен для локального IP или IPv4 Tailscale");
         String value = uri.toASCIIString();
         while (value.endsWith("/")) value = value.substring(0, value.length() - 1);
         this.base = value; this.username = username;
@@ -28,12 +28,16 @@ final class HttpGateway implements Gateway {
             "Basic " + Base64.encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
         profile = PhotoCache.digest(base + "\n" + username);
     }
-    private static boolean localAddress(String host) {
+    private static boolean testHttpAddress(String host) {
         if ("localhost".equalsIgnoreCase(host) || "::1".equals(host)) return true;
         if (!host.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) return false;
         String[] parts = host.split("\\."); int[] values = new int[4];
         for (int i = 0; i < 4; i++) { values[i] = Integer.parseInt(parts[i]); if (values[i] > 255) return false; }
-        return values[0] == 10 || values[0] == 127 || (values[0] == 192 && values[1] == 168) || (values[0] == 172 && values[1] >= 16 && values[1] <= 31);
+        int first = values[0], second = values[1];
+        boolean tailscaleRange = first == 100 && second >= 64 && second <= 127;
+        return tailscaleRange || first == 10 || first == 127
+            || (first == 192 && second == 168)
+            || (first == 172 && second >= 16 && second <= 31);
     }
     private void check() throws Exception {
         if (checked) return;

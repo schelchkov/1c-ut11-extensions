@@ -22,6 +22,7 @@ public final class SmokeInstrumentation extends Instrumentation {
             if (arguments != null && (arguments.containsKey("uiOnly") || arguments.containsKey("probeInput"))) {
                 uiScenario(arguments.containsKey("probeInput"), result);
             } else {
+                testHttpAddresses();
                 localScenario();
                 rollingPhotoScenario();
                 if (arguments != null && arguments.containsKey("testBase")) networkScenario(arguments.getString("testBase"));
@@ -34,6 +35,20 @@ public final class SmokeInstrumentation extends Instrumentation {
         }
     }
     private void check(boolean condition, String name) { checks++; if (!condition) throw new AssertionError(name); }
+    private void testHttpAddresses() throws Exception {
+        for (String host : new String[]{"100.64.0.1", "100.85.10.20", "100.127.255.254", "192.168.1.25", "10.0.2.2"}) {
+            check(new HttpGateway("http://" + host + ":8080/uttest/hs/stocktaking", "", "").profile().startsWith("test-http-"),
+                "HTTP test address accepted: " + host);
+        }
+        for (String host : new String[]{"100.63.255.255", "100.128.0.1", "100.85.256.20", "example.com", "8.8.8.8"}) {
+            boolean rejected = false;
+            try { new HttpGateway("http://" + host, "", ""); }
+            catch (IllegalArgumentException expected) { rejected = true; }
+            check(rejected, "HTTP address rejected: " + host);
+        }
+        check(new HttpGateway("https://example.com", "", "").profile().startsWith("test-http-"),
+            "HTTPS remains available");
+    }
     private interface Action { void run() throws Exception; }
     private void rejects(String code, Action action) throws Exception {
         try { action.run(); throw new AssertionError("Ожидалась ошибка " + code); }
