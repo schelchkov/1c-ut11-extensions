@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка сканера DT40</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 32px auto; padding: 0 20px; max-width: 700px; font: 18px/1.45 system-ui, sans-serif; color: #172f29; background: white }
+  h1 { font-size: 1.65rem; line-height: 1.2 }
+  label { display: block; font-weight: 600 }
+  input { font: inherit; margin: 6px 0 14px; padding: 6px; width: 9em }
+  svg { display: block; width: 100%; max-width: 530px; height: auto; shape-rendering: crispEdges }
+  code { display: block; font: 22px/1.4 monospace; letter-spacing: 0.1em }
+  [hidden] { display: none }
+</style>
+<h1>Проверка сканера DT40</h1>
+<p>Откройте эту страницу на другом экране. В приложении «Ревизия склада» откройте демонстрацию и найдите номер «Позиция» в карточке товара.</p>
+<label for="item">Номер позиции на ТСД</label>
+<input id="item" type="number" inputmode="numeric" min="1" max="10000" step="1" value="1">
+<p id="error" hidden>Введите целое число от 1 до 10 000.</p>
+<div id="card">
+  <svg id="symbol" viewBox="0 0 123 40" role="img" aria-label="Учебный штрихкод EAN-13"><rect width="123" height="40" fill="white"/><path id="bars" fill="black"/></svg>
+  <code id="digits"></code>
+  <p>Нажмите боковую кнопку сканирования на терминале и считайте код. Убедитесь, что появилось подтверждение кода. Введите количество физическими кнопками и нажмите Enter. Следующая позиция должна снова запросить штрихкод.</p>
+</div>
+<script>
+  const left = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+  const invert = bits => Array.from(bits, bit => bit === '1' ? '0' : '1').join('');
+  const right = left.map(invert);
+  const reversed = right.map(bits => Array.from(bits).reverse().join(''));
+  const item = document.getElementById('item');
+  function draw() {
+    const position = item.valueAsNumber;
+    const valid = Number.isInteger(position) && position >= 1 && position <= 10000;
+    document.getElementById('card').hidden = !valid;
+    document.getElementById('error').hidden = valid;
+    if (!valid) return;
+    const body = '460' + String(position).padStart(9, '0');
+    const sum = Array.from(body).reduce((total, digit, index) => total + Number(digit) * (index % 2 ? 3 : 1), 0);
+    const code = body + ((10 - sum % 10) % 10);
+    // All demo codes start with 4, whose EAN-13 left parity is LGLLGG.
+    const parity = 'LGLLGG';
+    const first = Array.from(code.slice(1, 7), (digit, i) => (parity[i] === 'L' ? left : reversed)[Number(digit)]).join('');
+    const last = Array.from(code.slice(7), digit => right[Number(digit)]).join('');
+    const bits = '101' + first + '01010' + last + '101';
+    const strokes = Array.from(bits, (bit, i) => bit === '1' ? 'M' + (14 + i) + ' 3h1v34h-1z' : '').join('');
+    document.getElementById('bars').setAttribute('d', strokes);
+    document.getElementById('digits').textContent = code;
+  }
+  item.addEventListener('input', draw);
+  draw();
+</script>
+</html>

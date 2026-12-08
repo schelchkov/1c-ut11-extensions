@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "fontScale": 1.3,
+  "physicalQuantity": "2,375",
+  "quantityFullyVisibleAfterScan": true,
+  "quantityBounds": [
+    18,
+    449,
+    384,
+    530
+  ],
+  "saveBounds": [
+    18,
+    578,
+    462,
+    650
+  ],
+  "csvText": "Сохранить акт CSV"
+}

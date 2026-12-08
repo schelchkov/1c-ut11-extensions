@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="actual_quantity" type="id" />
+    <item name="terminal_menu" type="id" />
+    <item name="demo_barcode" type="id" />
+    <item name="save_count" type="id" />
+    <item name="day_action" type="id" />
+</resources>

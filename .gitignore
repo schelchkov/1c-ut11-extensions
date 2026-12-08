@@ -26,3 +26,11 @@ local/
 /build/
 /dist/
 *.cfe
+
+# Android build tools and private local settings
+**/.gradle/
+apps/tsd-stocktaking/**/build/
+apps/tsd-stocktaking/local.properties
+*.apk
+*.jks
+*.keystore

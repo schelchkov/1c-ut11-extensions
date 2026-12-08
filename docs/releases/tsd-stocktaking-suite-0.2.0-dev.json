@@ -1,0 +1,41 @@
+{
+  "tag": "tsd-stocktaking-suite/v0.2.0-dev",
+  "status": "prerelease",
+  "appVersion": "0.2.0-dev",
+  "extensionVersion": "0.1.0",
+  "platform": "8.3.22.1750",
+  "configuration": "11.5.12.64",
+  "compatibility": "8.3.17",
+  "assets": [
+    {
+      "file": "TSD-Windows-1C-0.2.0-dev.zip",
+      "size": 114637,
+      "sha256": "02ddea84356d704f3607102be575ce1af8b36b5447d7e6b69ffaa76a44d37c71"
+    },
+    {
+      "file": "TsdBridge.exe",
+      "size": 35840,
+      "sha256": "3ddf0d8e13a6513bca4c28fb955f22844f55a31b544078a14ca2a7c83b007a01"
+    },
+    {
+      "file": "TsdBridge32.exe",
+      "size": 35840,
+      "sha256": "f6f4ff3f890a3fcd33f8a1a1c158b6636997d9688e802a77fe59282a8391d44c"
+    },
+    {
+      "file": "TsdStock.apk",
+      "size": 230679,
+      "sha256": "24db5299fcd05eeb7c71d2ad803dbd7385bca32ff58fc16c043f6199ea75a8a8"
+    },
+    {
+      "file": "TsdStock.cfe",
+      "size": 23310,
+      "sha256": "86ac8adff861ec898d079783050cc1fd1728f6787ccc00ddf6de1d409379bf68"
+    },
+    {
+      "file": "Инструкция.html",
+      "size": 10515,
+      "sha256": "1315d2752d03ade3b37ec20d41a91556a6333db85ad3bb662ae5e4ae845e64e5"
+    }
+  ]
+}

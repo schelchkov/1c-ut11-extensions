@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "from": "0.1.0-dev",
+  "to": "0.1.1-dev",
+  "sameSignerSha256": "23c95eec3c3a6630db1f02d21d46d0291b6f8743fef5a363e5f6590dcf0ca7cf",
+  "unchangedTables": [
+    "cycles",
+    "days",
+    "app_state",
+    "cycle_items",
+    "counts",
+    "barcodes",
+    "operations"
+  ],
+  "done": 1,
+  "deferred": 1,
+  "actualQuantity": "2.375",
+  "currentItem": "demo-2"
+}
