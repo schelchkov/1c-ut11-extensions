@@ -1,5 +1,6 @@
 package ru.schelchkov.stocktaking;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -8,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.content.pm.PackageManager;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
@@ -33,6 +35,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
+import com.journeyapps.barcodescanner.CaptureActivity;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import ru.schelchkov.stocktaking.core.FlowGuard;
@@ -49,6 +52,7 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final int INK = 0xff16382e, GREEN = 0xff087f68, BACKGROUND = 0xfff1f5f4, MUTED = 0xff5b7169;
     private static final int EXPORT_REPORT = 210;
+    private static final int CAMERA_PERMISSION = 211;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final FlowGuard guard = new FlowGuard();
     private Gateway gateway, exportGateway;
@@ -68,6 +72,7 @@ public final class MainActivity extends Activity {
     private long uiGeneration, photoGeneration, lastScanTime;
     private String lastBarcode = "", exportDay = "", draftItem = "", draftText = "";
     private EditText connectionUrlField, connectionLoginField, connectionPasswordField;
+    private boolean qrScanAfterPermission;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -466,10 +471,7 @@ public final class MainActivity extends Activity {
         fields.addView(connectionPasswordField);
         Button scanQr = button("Считать QR-код камерой", false); scanQr.setOnClickListener(view -> {
             if (dialog != null) { dialog.dismiss(); dialog = null; }
-            IntentIntegrator integrator = new IntentIntegrator(this);
-            integrator.setDesiredBarcodeFormats("QR_CODE");
-            integrator.setPrompt("Наведите камеру на QR-код из Windows-программы");
-            integrator.setBeepEnabled(false); integrator.setOrientationLocked(false); integrator.initiateScan();
+            startQrScan();
         });
         fields.addView(scanQr);
         show(new AlertDialog.Builder(this).setTitle("Подключение к компьютеру").setView(fields).setNegativeButton("Отмена", null)
@@ -481,6 +483,33 @@ public final class MainActivity extends Activity {
                     connect(target);
                 } catch (Exception error) { failure(error); }
             }));
+    }
+
+    private void startQrScan() {
+        if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            qrScanAfterPermission = true;
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION);
+            return;
+        }
+        try {
+            IntentIntegrator integrator = new IntentIntegrator(this);
+            integrator.setCaptureActivity(CaptureActivity.class);
+            integrator.setDesiredBarcodeFormats("QR_CODE");
+            integrator.setPrompt("Наведите камеру на QR-код из Windows-программы");
+            integrator.setBeepEnabled(false); integrator.setOrientationLocked(false); integrator.initiateScan();
+        } catch (RuntimeException error) {
+            qrScanAfterPermission = false;
+            failure(new IllegalStateException("Не удалось открыть камеру для QR-кода: " + message(error), error));
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != CAMERA_PERMISSION) return;
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        boolean continueScan = qrScanAfterPermission; qrScanAfterPermission = false;
+        if (granted && continueScan) startQrScan();
+        else if (!granted) status("Разрешите доступ к камере для считывания QR-кода", true);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
