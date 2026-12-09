@@ -35,7 +35,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
-import com.journeyapps.barcodescanner.CaptureActivity;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import ru.schelchkov.stocktaking.core.FlowGuard;
@@ -493,7 +492,7 @@ public final class MainActivity extends Activity {
         }
         try {
             IntentIntegrator integrator = new IntentIntegrator(this);
-            integrator.setCaptureActivity(CaptureActivity.class);
+            integrator.setCaptureActivity(UrovoCaptureActivity.class);
             integrator.setDesiredBarcodeFormats("QR_CODE");
             integrator.setPrompt("Наведите камеру на QR-код из Windows-программы");
             integrator.setBeepEnabled(false); integrator.setOrientationLocked(false); integrator.initiateScan();
@@ -515,6 +514,11 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         IntentResult scan = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
         if (scan != null) {
+            String scanError = data == null ? "" : data.getStringExtra("TSD_QR_ERROR");
+            if (scanError != null && !scanError.isEmpty()) {
+                status("Камера DT40 не открылась: " + scanError, true);
+                return;
+            }
             if (scan.getContents() == null) { status("Сканирование QR отменено", false); return; }
             try {
                 JSONObject payload = new JSONObject(scan.getContents());
