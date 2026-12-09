@@ -6,8 +6,8 @@ android {
         applicationId 'ru.schelchkov.stocktaking'
         minSdk 30
         targetSdk 35
-        versionCode 8
-        versionName '0.2.4-dev'
+        versionCode 9
+        versionName '0.2.5-dev'
         testInstrumentationRunner 'ru.schelchkov.stocktaking.SmokeInstrumentation'
     }
     buildTypes {

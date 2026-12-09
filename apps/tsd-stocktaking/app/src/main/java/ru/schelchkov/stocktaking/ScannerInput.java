@@ -17,15 +17,20 @@ final class ScannerInput {
     ScannerInput(Context context, Consumer<String> decoded) { this.context = context; this.decoded = decoded; }
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            String text = intent.getStringExtra("barcode_string");
-            if (text == null) {
-                byte[] bytes = intent.getByteArrayExtra("barcode");
-                if (bytes == null || bytes.length > 4096) return;
-                int length = Math.max(0, Math.min(bytes.length, intent.getIntExtra("length", bytes.length)));
-                text = new String(bytes, 0, length, StandardCharsets.UTF_8);
+            try {
+                if (intent == null) return;
+                String text = intent.getStringExtra("barcode_string");
+                if (text == null) {
+                    byte[] bytes = intent.getByteArrayExtra("barcode");
+                    if (bytes == null || bytes.length > 4096) return;
+                    int length = Math.max(0, Math.min(bytes.length, intent.getIntExtra("length", bytes.length)));
+                    text = new String(bytes, 0, length, StandardCharsets.UTF_8);
+                }
+                while (text.endsWith("\r") || text.endsWith("\n")) text = text.substring(0, text.length() - 1);
+                if (!text.isEmpty() && text.length() <= 128) decoded.accept(text);
+            } catch (RuntimeException error) {
+                android.util.Log.e("StocktakingScanner", "Ошибка обработки события сканера", error);
             }
-            while (text.endsWith("\r") || text.endsWith("\n")) text = text.substring(0, text.length() - 1);
-            if (!text.isEmpty() && text.length() <= 128) decoded.accept(text);
         }
     };
     void start(String action) {

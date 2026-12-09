@@ -70,6 +70,8 @@ public final class MainActivity extends Activity {
     private boolean busy, resumed;
     private long uiGeneration, photoGeneration, lastScanTime;
     private String lastBarcode = "", exportDay = "", draftItem = "", draftText = "";
+    // Kept only in the Activity state/bundle. The password is not written to preferences.
+    private String activeConnectionUrl = "", activeConnectionLogin = "", activeConnectionPassword = "";
     private EditText connectionUrlField, connectionLoginField, connectionPasswordField;
     private boolean qrScanAfterPermission;
 
@@ -80,6 +82,17 @@ public final class MainActivity extends Activity {
         scanner = new ScannerInput(this, code -> validate(code, false));
         if (savedInstanceState != null) {
             draftItem = savedInstanceState.getString("draftItem", ""); draftText = savedInstanceState.getString("draftText", "");
+            activeConnectionUrl = savedInstanceState.getString("activeConnectionUrl", "");
+            activeConnectionLogin = savedInstanceState.getString("activeConnectionLogin", "");
+            activeConnectionPassword = savedInstanceState.getString("activeConnectionPassword", "");
+            if (!activeConnectionUrl.isEmpty()) {
+                try {
+                    gateway = new HttpGateway(activeConnectionUrl, activeConnectionLogin, activeConnectionPassword);
+                } catch (Exception error) {
+                    activeConnectionUrl = ""; activeConnectionLogin = ""; activeConnectionPassword = "";
+                    android.util.Log.w("Stocktaking", "Не удалось восстановить подключение после изменения конфигурации", error);
+                }
+            }
         }
         buildScreen();
     }
@@ -97,6 +110,9 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putString("draftItem", current == null ? draftItem : current.optString("id"));
         out.putString("draftText", quantity.getText().toString());
+        out.putString("activeConnectionUrl", activeConnectionUrl);
+        out.putString("activeConnectionLogin", activeConnectionLogin);
+        out.putString("activeConnectionPassword", activeConnectionPassword);
         super.onSaveInstanceState(out);
     }
     @Override protected void onDestroy() { io.shutdown(); photos.close(); super.onDestroy(); }
@@ -297,14 +313,19 @@ public final class MainActivity extends Activity {
     }
     private void validate(String barcode, boolean bindUnknown) {
         if (busy || unconfirmed != null || current == null || (dialog != null && dialog.isShowing())) return;
-        if (!bindUnknown && barcode.equals(lastBarcode) && SystemClock.elapsedRealtime() - lastScanTime < 400) return;
+        if (barcode == null) { status("Сканер не передал штрихкод", true); return; }
+        String code = barcode.trim();
+        if (code.isEmpty()) { status("Сканер не передал штрихкод", true); return; }
+        if (!bindUnknown && code.equals(lastBarcode) && SystemClock.elapsedRealtime() - lastScanTime < 400) return;
         if (guard.phase() != FlowGuard.Phase.SCAN && guard.phase() != FlowGuard.Phase.READY) return;
-        if (barcode.isEmpty()) { status("Нет данных штрихкода", true); return; }
         FlowGuard.Ticket ticket = guard.scan();
         String context = current.optString("contextId"), item = current.optString("id"); Gateway target = gateway;
-        lastBarcode = barcode; lastScanTime = SystemClock.elapsedRealtime();
-        task(bindUnknown ? "Добавление нового штрихкода…" : "Проверка штрихкода…", () -> target.scan(context, barcode, bindUnknown), result -> {
+        if (target == null) { guard.clear(); status("Подключение не настроено", true); return; }
+        lastBarcode = code; lastScanTime = SystemClock.elapsedRealtime();
+        task(bindUnknown ? "Добавление нового штрихкода…" : "Проверка штрихкода…", () -> target.scan(context, code, bindUnknown), result -> {
             if (!guard.matches(ticket)) return;
+            if (result == null) throw new IllegalStateException("Сервис не вернул результат проверки штрихкода");
+            if (current == null || !item.equals(current.optString("id")) || !context.equals(current.optString("contextId"))) return;
             String verdict = result.getString("status");
             if ("match".equals(verdict)) {
                 if (result.has("expected")) {
@@ -313,7 +334,7 @@ public final class MainActivity extends Activity {
                     current.put("expected", measured.toPlainString());
                 }
                 if (!guard.allow(ticket, result.getString("validationId"))) return;
-                String scanLabel = getString(R.string.barcode_checked, barcode);
+                String scanLabel = getString(R.string.barcode_checked, code);
                 if (!result.optString("package").isEmpty()) scanLabel += " · " + result.optString("package");
                 scanText.setText(scanLabel);
                 quantityHint(getString(R.string.quantity_hint, current.getString("unit")));
@@ -325,11 +346,11 @@ public final class MainActivity extends Activity {
             } else if ("unknown".equals(verdict)) {
                 guard.deny(ticket);
                 show(new AlertDialog.Builder(this).setTitle("Новый штрихкод")
-                    .setMessage("Код " + barcode + " не найден. Добавить его к товару «" + current.getString("name") + "»? Прежние коды сохранятся.")
+                    .setMessage("Код " + code + " не найден. Добавить его к товару «" + current.getString("name") + "»? Прежние коды сохранятся.")
                     .setNegativeButton("Проверить товар", (d, which) -> status("Проверьте упаковку и отсканируйте заново", false))
                     .setPositiveButton("Добавить", (d, which) -> {
                         dialog = null;
-                        if (current != null && item.equals(current.optString("id")) && context.equals(current.optString("contextId"))) validate(barcode, true);
+                        if (current != null && item.equals(current.optString("id")) && context.equals(current.optString("contextId"))) validate(code, true);
                     }));
             } else {
                 guard.deny(ticket); status("Отсканирован другой товар. Количество заблокировано", true);
@@ -477,8 +498,12 @@ public final class MainActivity extends Activity {
             .setPositiveButton("Подключить", (d, which) -> {
                 dialog = null;
                 try {
-                    Gateway target = new HttpGateway(connectionUrlField.getText().toString(), connectionLoginField.getText().toString(), connectionPasswordField.getText().toString());
-                    preferences.edit().putString("testUrl", connectionUrlField.getText().toString().trim()).putString("testLogin", connectionLoginField.getText().toString()).apply();
+                    String url = connectionUrlField.getText().toString().trim();
+                    String login = connectionLoginField.getText().toString();
+                    String password = connectionPasswordField.getText().toString();
+                    Gateway target = new HttpGateway(url, login, password);
+                    activeConnectionUrl = url; activeConnectionLogin = login; activeConnectionPassword = password;
+                    preferences.edit().putString("testUrl", url).putString("testLogin", login).apply();
                     connect(target);
                 } catch (Exception error) { failure(error); }
             }));
@@ -550,6 +575,9 @@ public final class MainActivity extends Activity {
         if (busy) return;
         if (current != null && !quantity.getText().toString().isEmpty() && unconfirmed == null) {
             status("Сначала сохраните или очистите введенный факт", true); return;
+        }
+        if (target instanceof LocalGateway) {
+            activeConnectionUrl = ""; activeConnectionLogin = ""; activeConnectionPassword = "";
         }
         gateway = target; current = null; state = null; guard.clear(); unconfirmed = null;
         nameText.setText("Подключение…"); articleText.setText(""); stockText.setText(""); quantity.setText("");
