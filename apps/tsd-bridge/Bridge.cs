@@ -28,7 +28,12 @@ namespace WarehouseCount {
             string options = "Srvr=" + Quote(cluster) + ";Ref=" + Quote(database) + ";";
             if (login.Length > 0) options += "Usr=" + Quote(login) + ";Pwd=" + Quote(password) + ";";
             try { session = ((dynamic)connector).Connect(options); }
-            catch { Dispose(); throw new InvalidOperationException("1С отклонила подключение. Проверьте сервер, имя базы, версию COM-соединения, пользователя, его права и доступность лицензии."); }
+            catch (Exception error) {
+                string details = error.GetBaseException().Message;
+                int hresult = Marshal.GetHRForException(error.GetBaseException());
+                Dispose();
+                throw new InvalidOperationException("1С отклонила подключение: " + details + " (HRESULT 0x" + hresult.ToString("X8") + "). Проверьте сервер, имя базы и учетные данные.");
+            }
             try { adapter = ((dynamic)session).DataProcessors.ТСД_Подключение.Create(); }
             catch { Dispose(); throw new InvalidOperationException("В базе отсутствует действующее расширение ТСД или нет права на обработку ТСД_Подключение."); }
         }
@@ -45,6 +50,12 @@ namespace WarehouseCount {
 
     internal sealed class Bridge : IDisposable {
         internal static JavaScriptSerializer Json() { return new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 }; }
+        internal static string ConnectionPayload(string url, string login, string password) {
+            return Json().Serialize(new Dictionary<string, object> {
+                ["type"] = "tsd-connection", ["version"] = 1, ["url"] = url ?? "",
+                ["login"] = login ?? "", ["password"] = password ?? ""
+            });
+        }
         internal static string Instance(string cluster, string database, string warehouse, string price, string organization) {
             using (var hash = SHA256.Create()) {
                 var bytes = Encoding.UTF8.GetBytes(string.Join("\n", cluster.ToUpperInvariant(), database.ToUpperInvariant(), warehouse, price, organization));

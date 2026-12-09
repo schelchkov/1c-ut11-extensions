@@ -31,6 +31,8 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import ru.schelchkov.stocktaking.core.FlowGuard;
@@ -65,6 +67,7 @@ public final class MainActivity extends Activity {
     private boolean busy, resumed;
     private long uiGeneration, photoGeneration, lastScanTime;
     private String lastBarcode = "", exportDay = "", draftItem = "", draftText = "";
+    private EditText connectionUrlField, connectionLoginField, connectionPasswordField;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -450,21 +453,65 @@ public final class MainActivity extends Activity {
             }));
     }
     private void connectionSettings() {
+        connectionSettings(null, null, null);
+    }
+    private void connectionSettings(String presetUrl, String presetLogin, String presetPassword) {
         LinearLayout fields = paddedColumn();
-        fields.addView(text("Введите адрес и пароль из окна программы «Ревизия склада» на компьютере. Логин терминала — tsd.", 13, INK, false));
-        EditText url = input("Адрес из окна на компьютере"); url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        url.setText(preferences.getString("testUrl", "")); fields.addView(url);
-        EditText login = input("Пользователь"); login.setText(preferences.getString("testLogin", "tsd")); fields.addView(login);
-        EditText password = input("Пароль"); password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); fields.addView(password);
+        fields.addView(text("Введите адрес и пароль из окна программы «Ревизия склада» на компьютере или считайте QR-код.", 13, INK, false));
+        connectionUrlField = input("Адрес из окна на компьютере"); connectionUrlField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        connectionUrlField.setText(presetUrl == null ? preferences.getString("testUrl", "") : presetUrl); fields.addView(connectionUrlField);
+        connectionLoginField = input("Пользователь"); connectionLoginField.setText(presetLogin == null ? preferences.getString("testLogin", "tsd") : presetLogin); fields.addView(connectionLoginField);
+        connectionPasswordField = input("Пароль"); connectionPasswordField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        if (presetPassword != null) connectionPasswordField.setText(presetPassword);
+        fields.addView(connectionPasswordField);
+        Button scanQr = button("Считать QR-код камерой", false); scanQr.setOnClickListener(view -> {
+            if (dialog != null) { dialog.dismiss(); dialog = null; }
+            IntentIntegrator integrator = new IntentIntegrator(this);
+            integrator.setDesiredBarcodeFormats("QR_CODE");
+            integrator.setPrompt("Наведите камеру на QR-код из Windows-программы");
+            integrator.setBeepEnabled(false); integrator.setOrientationLocked(false); integrator.initiateScan();
+        });
+        fields.addView(scanQr);
         show(new AlertDialog.Builder(this).setTitle("Подключение к компьютеру").setView(fields).setNegativeButton("Отмена", null)
             .setPositiveButton("Подключить", (d, which) -> {
                 dialog = null;
                 try {
-                    Gateway target = new HttpGateway(url.getText().toString(), login.getText().toString(), password.getText().toString());
-                    preferences.edit().putString("testUrl", url.getText().toString().trim()).putString("testLogin", login.getText().toString()).apply();
+                    Gateway target = new HttpGateway(connectionUrlField.getText().toString(), connectionLoginField.getText().toString(), connectionPasswordField.getText().toString());
+                    preferences.edit().putString("testUrl", connectionUrlField.getText().toString().trim()).putString("testLogin", connectionLoginField.getText().toString()).apply();
                     connect(target);
                 } catch (Exception error) { failure(error); }
             }));
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        IntentResult scan = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
+        if (scan != null) {
+            if (scan.getContents() == null) { status("Сканирование QR отменено", false); return; }
+            try {
+                JSONObject payload = new JSONObject(scan.getContents());
+                if (!"tsd-connection".equals(payload.optString("type")) || payload.optInt("version", 0) != 1)
+                    throw new IllegalArgumentException("Это не QR-код подключения ТСД");
+                String url = payload.optString("url").trim();
+                String login = payload.optString("login", "tsd");
+                String password = payload.optString("password");
+                if (url.isEmpty() || password.isEmpty()) throw new IllegalArgumentException("В QR-коде нет адреса или пароля");
+                status("QR считан. Нажмите «Подключить»", false);
+                connectionSettings(url, login, password);
+            } catch (Exception error) { failure(error); }
+            return;
+        }
+        if (requestCode == EXPORT_REPORT && resultCode == RESULT_OK && data != null && data.getData() != null && exportGateway != null) {
+            android.net.Uri uri = data.getData(); Gateway target = exportGateway; String day = exportDay;
+            io.execute(() -> {
+                try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (out == null) throw new java.io.IOException("Не удалось открыть файл");
+                    out.write(target.report(day).getBytes(StandardCharsets.UTF_8));
+                    runOnUiThread(() -> Toast.makeText(this, "Акт сохранен", Toast.LENGTH_LONG).show());
+                } catch (Exception error) { runOnUiThread(() -> { if (!isDestroyed()) failure(error); }); }
+            });
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
     private void connect(Gateway target) {
         if (busy) return;
@@ -493,18 +540,6 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/csv").addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_TITLE, "Акт_" + (gateway.demo() ? "демо_" : "тест_") + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".csv");
         startActivityForResult(intent, EXPORT_REPORT);
-    }
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != EXPORT_REPORT || resultCode != RESULT_OK || data == null || data.getData() == null || exportGateway == null) return;
-        android.net.Uri uri = data.getData(); Gateway target = exportGateway; String day = exportDay;
-        io.execute(() -> {
-            try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
-                if (out == null) throw new java.io.IOException("Не удалось открыть файл");
-                out.write(target.report(day).getBytes(StandardCharsets.UTF_8));
-                runOnUiThread(() -> Toast.makeText(this, "Акт сохранен", Toast.LENGTH_LONG).show());
-            } catch (Exception error) { runOnUiThread(() -> { if (!isDestroyed()) failure(error); }); }
-        });
     }
     private void failure(Exception error) {
         android.util.Log.e("Stocktaking", "Operation failed", error);
