@@ -31,6 +31,7 @@ local/
 **/.gradle/
 apps/tsd-stocktaking/**/build/
 apps/tsd-stocktaking/local.properties
+apps/tsd-stocktaking/dist/
 *.apk
 *.jks
 *.keystore
