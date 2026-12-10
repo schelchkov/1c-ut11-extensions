@@ -1,0 +1,60 @@
+{
+  "product": "Ревизия склада через ТСД",
+  "tag": "tsd-stocktaking-app/v1.0.1",
+  "version": "1.0.1",
+  "versionCode": 13,
+  "package": "ru.schelchkov.stocktaking.debug",
+  "testedSourceCommit": "3ffb42fd1a2959b823ac60d7fbb17df879baab88",
+  "userAcceptedOn": "2026-12-10",
+  "platform": "8.3.22.1750",
+  "configuration": "Управление торговлей 11.5.12.64",
+  "compatibility": "8.3.17",
+  "databaseMode": "client-server",
+  "extension": {
+    "name": "ТСД_РевизияСклада",
+    "metadataVersion": "0.1.0",
+    "commonModule": "ТСД_Обмен",
+    "moduleBuild": "2026-12-10-bg-02",
+    "restartSupported": true,
+    "cfeIncluded": false,
+    "firstInstall": "Export the complete tested extension as CFE from the user's test Configurator. The BSL and source ZIP are not CFE."
+  },
+  "bridge": {
+    "version": "0.2.6-dev",
+    "components": [
+      {"file": "TsdBridge.exe", "sha256": "40f54e7bf1700abfde4f8ef76db6237b56c32243013acfde3f2c2249c988bb86"},
+      {"file": "TsdBridge32.exe", "sha256": "15cc4633f8a0c11399e9c9d3a5ebc262123287388bf099a377738c69821b308e"},
+      {"file": "QRCoder.dll", "sha256": "5ae2792c76262943a4e34140bbd64b2aa7d9ed5c5822680c00d9eaa322412680"}
+    ]
+  },
+  "android": {
+    "minSdk": 30,
+    "targetSdk": 35,
+    "signatureScheme": "v3",
+    "certificateSha256": "ca4269d1e4647e393aab2ede0a06af792a37f9edb327d01360340d51f5241b3e",
+    "installedOnDevice": true,
+    "installationPreservedData": true
+  },
+  "verification": {
+    "coreChecks": 20028,
+    "androidChecks": 65,
+    "uiChecks": 21,
+    "lint": "passed",
+    "bridgeProtocol": "passed",
+    "extensionStructuralErrors": 0,
+    "extensionStructuralWarnings": 1,
+    "warning": "XML 2.15 is below the validator's tested format range",
+    "githubChecks": "No configured check runs on main at release preparation",
+    "agentCompiledBslWithPlatform": false,
+    "agentModifiedProductionDatabase": false,
+    "userConfirmedTestBase": true
+  },
+  "assets": [
+    {"file": "TsdStock-1.0.1-debug.apk", "size": 5805496, "sha256": "1f978d2ca6ad73d3d8dec4572bf70d059f8a5d185efcfa565a64dad69653f2b5"},
+    {"file": "TsdBridge-1.0.1-win.zip", "size": 120385, "sha256": "f56c3db658a8db15443e55ada84e3d9277af95a29a71f37e8fe4f4c679569f63"},
+    {"file": "TSD-Exchange-1.0.1.bsl", "size": 68962, "sha256": "c066145d5cf62d4f92884e61c3d5544aafb2bff05859bfbe0f2c1a421b16f4b4"},
+    {"file": "TSD-1C-Sources-1.0.1.zip", "size": 27165, "sha256": "44b4daadadb909813a9c3fac1027a9c1c28ece6465a3ddee3fb48218531e6844"}
+  ],
+  "installationGuide": "docs/install/tsd-stocktaking-production-1.0.1.md",
+  "testingReport": "docs/testing/tsd-stocktaking-app-1.0.1.md"
+}
