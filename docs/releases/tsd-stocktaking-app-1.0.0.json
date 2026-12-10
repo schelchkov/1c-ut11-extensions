@@ -1,0 +1,29 @@
+{
+  "product": "Ревизия склада для Urovo DT40",
+  "version": "1.0.0",
+  "versionCode": 12,
+  "package": "ru.schelchkov.stocktaking.debug",
+  "artifact": "TsdStock-1.0.0-debug.apk",
+  "size": 5789021,
+  "sha256": "42d90096a68eea2d34e30baee65623efc26d60962f840beb7cd9fc77b55f7203",
+  "minSdk": 30,
+  "targetSdk": 35,
+  "build": {
+    "gradle": "8.9",
+    "androidGradlePlugin": "8.7.3",
+    "tasks": [":core:coreTest", ":app:assembleDebug", ":app:lintDebug"],
+    "coreAssertions": 20028,
+    "lint": "passed"
+  },
+  "signature": {
+    "scheme": "v2",
+    "certificateSha256": "ca4269d1e4647e393aab2ede0a06af792a37f9edb327d01360340d51f5241b3e"
+  },
+  "notes": [
+    "Тёмная тема интерфейса.",
+    "Индикатор состояния подключения к 1С вместо строки режима.",
+    "Фотографии убраны из карточки и фоновой загрузки.",
+    "Наименование занимает всю ширину и показывает до восьми строк.",
+    "Сохранены вертикальная ориентация, аппаратный сканер, физический ввод количества и протокол обмена."
+  ]
+}

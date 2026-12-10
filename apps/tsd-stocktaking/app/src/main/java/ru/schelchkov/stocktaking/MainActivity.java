@@ -27,7 +27,6 @@ import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -49,7 +48,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
-    private static final int INK = 0xff16382e, GREEN = 0xff087f68, BACKGROUND = 0xfff1f5f4, MUTED = 0xff5b7169;
+    private static final int TEXT_PRIMARY = 0xfff1faf6;
+    private static final int TEXT_SECONDARY = 0xffa8bdb6;
+    private static final int ACCENT = 0xff72e6c6;
+    private static final int BACKGROUND = 0xff0f1715;
+    private static final int SURFACE = 0xff192320;
+    private static final int SURFACE_ALT = 0xff22302c;
+    private static final int ERROR = 0xffff8f82;
+    private static final int WARNING = 0xffffc266;
     private static final int EXPORT_REPORT = 210;
     private static final int CAMERA_PERMISSION = 211;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -57,18 +63,16 @@ public final class MainActivity extends Activity {
     private Gateway gateway, exportGateway;
     private PendingStore pendingStore;
     private PendingStore.Pending unconfirmed;
-    private PhotoCache photos;
     private ScannerInput scanner;
     private SharedPreferences preferences;
     private JSONObject state, current;
-    private TextView modeText, progressText, nameText, articleText, stockText, photoText, statusText, scanText;
-    private ImageView photo;
+    private TextView connectionIcon, connectionText, progressText, nameText, articleText, stockText, statusText, scanText;
     private EditText quantity;
     private Button menuButton, demoButton, saveButton, deferButton, dayButton;
     private ProgressBar loading;
     private AlertDialog dialog;
     private boolean busy, resumed;
-    private long uiGeneration, photoGeneration, lastScanTime;
+    private long uiGeneration, lastScanTime;
     private String lastBarcode = "", exportDay = "", draftItem = "", draftText = "";
     // Kept only in the Activity state/bundle. The password is not written to preferences.
     private String activeConnectionUrl = "", activeConnectionLogin = "", activeConnectionPassword = "";
@@ -78,7 +82,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         preferences = getSharedPreferences("terminal-v1", MODE_PRIVATE);
-        gateway = new LocalGateway(this); pendingStore = new PendingStore(this); photos = new PhotoCache(this);
+        gateway = new LocalGateway(this); pendingStore = new PendingStore(this);
         scanner = new ScannerInput(this, code -> validate(code, false));
         if (savedInstanceState != null) {
             draftItem = savedInstanceState.getString("draftItem", ""); draftText = savedInstanceState.getString("draftText", "");
@@ -99,6 +103,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume(); resumed = true;
         scanner.start(preferences.getString("scannerAction", ScannerInput.DEFAULT_ACTION));
+        setConnectionChecking(gateway);
         reload();
     }
     @Override protected void onPause() {
@@ -115,7 +120,7 @@ public final class MainActivity extends Activity {
         out.putString("activeConnectionPassword", activeConnectionPassword);
         super.onSaveInstanceState(out);
     }
-    @Override protected void onDestroy() { io.shutdown(); photos.close(); super.onDestroy(); }
+    @Override protected void onDestroy() { io.shutdown(); super.onDestroy(); }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if ((event.getKeyCode() == KeyEvent.KEYCODE_ENTER || event.getKeyCode() == KeyEvent.KEYCODE_NUMPAD_ENTER)
@@ -140,56 +145,55 @@ public final class MainActivity extends Activity {
             return insets;
         });
         LinearLayout header = row();
-        TextView title = text("Ревизия склада", 21, INK, true);
+        TextView title = text("Ревизия склада", 21, TEXT_PRIMARY, true);
         header.addView(title, new LinearLayout.LayoutParams(0, dp(36), 1));
         title.setGravity(Gravity.CENTER_VERTICAL);
         menuButton = button("Меню", false); header.addView(menuButton, new LinearLayout.LayoutParams(dp(72), dp(36)));
         menuButton.setId(R.id.terminal_menu);
         menuButton.setOnClickListener(view -> showMenu()); root.addView(header);
-        modeText = text("ДЕМОНСТРАЦИЯ · без подключения к 1С", 12, GREEN, true); root.addView(modeText);
-        progressText = text("Подготовка каталога…", 13, MUTED, false); progressText.setPadding(0, dp(5), 0, dp(5)); root.addView(progressText);
+
+        LinearLayout connectionRow = row();
+        connectionRow.setPadding(0, dp(2), 0, dp(2));
+        connectionIcon = text("○", 21, TEXT_SECONDARY, true);
+        connectionIcon.setGravity(Gravity.CENTER);
+        connectionRow.addView(connectionIcon, new LinearLayout.LayoutParams(dp(28), dp(30)));
+        connectionText = text("1С: не подключена", 12, TEXT_SECONDARY, true);
+        connectionRow.addView(connectionText, new LinearLayout.LayoutParams(0, dp(30), 1));
+        root.addView(connectionRow);
+        setConnectionDisconnected();
+
+        progressText = text("Подготовка каталога…", 13, TEXT_SECONDARY, false); progressText.setPadding(0, dp(5), 0, dp(5)); root.addView(progressText);
         loading = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         loading.setIndeterminate(true); root.addView(loading, new LinearLayout.LayoutParams(-1, dp(3)));
 
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
         LinearLayout content = column(); scroll.addView(content); root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout product = row(); product.setPadding(dp(4), dp(4), dp(4), dp(4)); product.setBackground(background(Color.WHITE, 14));
-        LinearLayout picture = column();
-        photo = new ImageView(this); photo.setScaleType(ImageView.ScaleType.FIT_CENTER); photo.setContentDescription("Изображение товара");
-        picture.addView(photo, new LinearLayout.LayoutParams(dp(88), dp(72)));
-        photo.setOnClickListener(view -> {
-            if (current == null) return;
-            LinearLayout frame = paddedColumn(); ImageView enlarged = new ImageView(this);
-            enlarged.setImageDrawable(photo.getDrawable()); enlarged.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            frame.addView(enlarged, new LinearLayout.LayoutParams(-1, dp(240)));
-            show(new AlertDialog.Builder(this).setTitle(current.optString("name")).setView(frame).setPositiveButton("Закрыть", null));
-        });
-        photoText = text("Иллюстрация", 9, MUTED, false); photoText.setGravity(Gravity.CENTER);
-        picture.addView(photoText, new LinearLayout.LayoutParams(dp(88), -2)); product.addView(picture);
-        LinearLayout description = column(); description.setPadding(dp(10), 0, 0, 0);
-        nameText = text("Подготовка учебного каталога", 18, INK, true);
-        nameText.setMaxLines(2); nameText.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout product = column(); product.setPadding(dp(12), dp(10), dp(12), dp(10)); product.setBackground(background(SURFACE, 14));
+        nameText = text("Подготовка учебного каталога", 18, TEXT_PRIMARY, true);
+        nameText.setMaxLines(8); nameText.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nameText.setLineSpacing(dp(2), 1f);
         nameText.setOnClickListener(view -> {
             if (current != null) show(new AlertDialog.Builder(this).setTitle("Текущий товар")
                 .setMessage(current.optString("name") + "\n\n" + articleText.getText() + "\nЕдиница: " + current.optString("unit"))
                 .setPositiveButton("Закрыть", null));
         });
-        description.addView(nameText);
-        articleText = text("", 12, MUTED, false); articleText.setPadding(0, dp(7), 0, 0); description.addView(articleText);
-        product.addView(description, new LinearLayout.LayoutParams(0, -2, 1)); content.addView(product);
-        stockText = text("", 19, INK, true); stockText.setPadding(dp(8), dp(4), dp(8), dp(4)); content.addView(stockText);
+        product.addView(nameText, new LinearLayout.LayoutParams(-1, -2));
+        articleText = text("", 12, TEXT_SECONDARY, false); articleText.setPadding(0, dp(8), 0, 0); product.addView(articleText);
+        content.addView(product);
+        stockText = text("", 19, ACCENT, true); stockText.setPadding(dp(8), dp(8), dp(8), dp(6)); content.addView(stockText);
         LinearLayout scanRow = row();
-        scanText = text("Сканируйте упаковку", 12, MUTED, false); scanText.setSingleLine(true); scanText.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        scanText = text("Сканируйте упаковку", 12, TEXT_SECONDARY, false); scanText.setSingleLine(true); scanText.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         scanRow.addView(scanText, new LinearLayout.LayoutParams(0, -2, 1));
         demoButton = button("Демокод", false); scanRow.addView(demoButton, new LinearLayout.LayoutParams(dp(90), dp(36))); content.addView(scanRow);
         demoButton.setId(R.id.demo_barcode);
         demoButton.setOnClickListener(view -> { if (current != null) validate(current.optString("demoBarcode"), false); });
-        TextView factLabel = text("Фактическое количество", 13, MUTED, false); factLabel.setPadding(0, dp(4), 0, 0); content.addView(factLabel);
+        TextView factLabel = text("Фактическое количество", 13, TEXT_SECONDARY, false); factLabel.setPadding(0, dp(6), 0, 0); content.addView(factLabel);
         LinearLayout inputRow = row();
         quantity = new EditText(this); quantity.setId(R.id.actual_quantity);
         quantity.setTextSize(24); quantity.setSingleLine(true); quantity.setSelectAllOnFocus(false);
         quantity.setFocusable(true); quantity.setFocusableInTouchMode(true);
         quantity.setGravity(Gravity.CENTER_VERTICAL); quantity.setPadding(dp(4), dp(4), dp(4), dp(4));
+        quantity.setTextColor(TEXT_PRIMARY); quantity.setHintTextColor(TEXT_SECONDARY);
         quantity.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         quantity.setKeyListener(DigitsKeyListener.getInstance("0123456789.,"));
         // Preserve a numeric editor type after installing the custom comma/dot filter.
@@ -222,7 +226,7 @@ public final class MainActivity extends Activity {
             if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) { primary(); return true; }
             return false;
         });
-        statusText = text("", 11, MUTED, false); statusText.setPadding(0, dp(2), 0, dp(2));
+        statusText = text("", 11, TEXT_SECONDARY, false); statusText.setPadding(0, dp(2), 0, dp(2));
         statusText.setMaxLines(2); statusText.setEllipsize(android.text.TextUtils.TruncateAt.END);
         statusText.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(statusText, new LinearLayout.LayoutParams(-1, dp(32)));
@@ -248,6 +252,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (!resumed || isDestroyed() || ticket != uiGeneration) return;
                     busy = false;
+                    setConnectionConnected();
                     try { result.accept(value); } catch (Exception error) { failure(error); }
                     controls();
                 });
@@ -279,15 +284,15 @@ public final class MainActivity extends Activity {
     }
     private void render(JSONObject next) throws Exception {
         if (current != null && current.optString("id").equals(draftItem)) draftText = quantity.getText().toString();
-        state = next; current = next.optJSONObject("current"); unconfirmed = null; photoGeneration++;
-        modeText.setText(gateway.demo() ? "ДЕМОНСТРАЦИЯ · без подключения к 1С" : "ОБМЕН · тестовая база");
+        state = next; current = next.optJSONObject("current"); unconfirmed = null;
+        setConnectionConnected();
         progressText.setText(getString(R.string.progress, next.getInt("done"), next.getInt("total"), next.getInt("deferredCount")));
         demoButton.setVisibility(gateway.demo() ? View.VISIBLE : View.GONE);
         lastBarcode = ""; scanText.setText("Сканируйте упаковку");
         if (current == null) {
             guard.clear(); nameText.setText(next.getBoolean("dayClosed") ? "Дневная часть завершена" : "Основной список пройден");
             articleText.setText(next.getInt("deferredCount") > 0 ? "Остались отложенные позиции для проверки" : "Результаты сохранены");
-            stockText.setText(""); quantity.setText(""); photo.setImageResource(R.drawable.ic_app); photoText.setText("");
+            stockText.setText(""); quantity.setText("");
             status(next.getBoolean("dayClosed") ? "Можно сохранить акт и продолжить ревизию новым днем" : "Завершите день или откройте отложенные позиции", false);
         } else {
             String id = current.getString("id"); guard.show(id);
@@ -299,15 +304,7 @@ public final class MainActivity extends Activity {
             stockText.setText(getString(R.string.stock_quantity, Quantity.display(new BigDecimal(current.getString("expected"))), current.getString("unit")));
             quantity.setText(id.equals(draftItem) ? draftText : ""); draftItem = id; draftText = quantity.getText().toString();
             quantityHint("Сначала штрихкод");
-            status("Проверьте товар по наименованию и изображению", false);
-            photo.setImageResource(R.drawable.ic_app);
-            photoText.setText(gateway.demo() ? "Иллюстрация" : "Фото");
-            Gateway target = gateway; String imageItem = id; long imageTicket = photoGeneration;
-            photos.load(target, current.optString("photoKey"), current.optString("photoRevision"), (bitmap, error) -> {
-                if (isDestroyed() || imageTicket != photoGeneration || current == null || !imageItem.equals(current.optString("id")) || target != gateway) return;
-                if (bitmap != null) photo.setImageBitmap(bitmap); else photoText.setText(error);
-            });
-            photos.prefetch(target, current.getInt("seq"));
+            status("Проверьте товар по наименованию", false);
         }
         controls();
     }
@@ -467,7 +464,7 @@ public final class MainActivity extends Activity {
     private void scannerSettings() {
         EditText action = input("Action события сканера"); action.setText(preferences.getString("scannerAction", ScannerInput.DEFAULT_ACTION));
         LinearLayout content = paddedColumn();
-        content.addView(text("В ScanWedge нужен вывод через Intent, без вывода в клавиатуру. Поля: barcode_string либо barcode (байты) и length. Программа не меняет общие настройки сканера.", 14, INK, false));
+        content.addView(text("В ScanWedge нужен вывод через Intent, без вывода в клавиатуру. Поля: barcode_string либо barcode (байты) и length. Программа не меняет общие настройки сканера.", 14, TEXT_PRIMARY, false));
         content.addView(action);
         show(new AlertDialog.Builder(this).setTitle("Аппаратный сканер").setView(content)
             .setNegativeButton("Отмена", null).setPositiveButton("Сохранить action", (d, which) -> {
@@ -482,7 +479,7 @@ public final class MainActivity extends Activity {
     }
     private void connectionSettings(String presetUrl, String presetLogin, String presetPassword) {
         LinearLayout fields = paddedColumn();
-        fields.addView(text("Введите адрес и пароль из окна программы «Ревизия склада» на компьютере или считайте QR-код.", 13, INK, false));
+        fields.addView(text("Введите адрес и пароль из окна программы «Ревизия склада» на компьютере или считайте QR-код.", 13, TEXT_PRIMARY, false));
         connectionUrlField = input("Адрес из окна на компьютере"); connectionUrlField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         connectionUrlField.setText(presetUrl == null ? preferences.getString("testUrl", "") : presetUrl); fields.addView(connectionUrlField);
         connectionLoginField = input("Пользователь"); connectionLoginField.setText(presetLogin == null ? preferences.getString("testLogin", "tsd") : presetLogin); fields.addView(connectionLoginField);
@@ -581,7 +578,7 @@ public final class MainActivity extends Activity {
         }
         gateway = target; current = null; state = null; guard.clear(); unconfirmed = null;
         nameText.setText("Подключение…"); articleText.setText(""); stockText.setText(""); quantity.setText("");
-        modeText.setText(target.demo() ? "ДЕМОНСТРАЦИЯ · без подключения к 1С" : "ОБМЕН · тестовая база");
+        setConnectionChecking(target);
         task("Подключение и восстановление прогресса…", () -> {
             PendingStore.Pending pending = pendingStore.get(target.profile());
             return pending == null ? target.state() : replay(target, pending);
@@ -607,6 +604,7 @@ public final class MainActivity extends Activity {
         if (error instanceof PendingFailure) {
             PendingFailure pending = (PendingFailure) error;
             if (pending.keep) {
+                setConnectionFailure(pending.getCause());
                 unconfirmed = pending.pending; guard.clear();
                 status("Нет подтверждения: " + message(pending.getCause()) + ". Нажмите «Повторить отправку»; новая запись не создастся.", true);
                 controls(); return;
@@ -614,6 +612,7 @@ public final class MainActivity extends Activity {
             unconfirmed = null;
             error = pending.getCause() instanceof Exception ? (Exception) pending.getCause() : error;
         }
+        setConnectionFailure(error);
         guard.clear(); status(message(error), true); controls();
         if (error instanceof ApiError && "CONFLICT".equals(((ApiError) error).code)) {
             show(new AlertDialog.Builder(this).setTitle("Нужен повторный пересчет").setMessage(error.getMessage())
@@ -623,6 +622,43 @@ public final class MainActivity extends Activity {
         }
     }
     private static String message(Throwable error) { return error == null || error.getMessage() == null ? "Неизвестная ошибка" : error.getMessage(); }
+    private void setConnectionChecking(Gateway target) {
+        if (connectionIcon == null || target == null || target.demo()) {
+            setConnectionDisconnected();
+            return;
+        }
+        connectionIcon.setText("◌"); connectionIcon.setTextColor(WARNING);
+        connectionIcon.setContentDescription("Подключение к 1С проверяется");
+        connectionText.setText("1С: проверка подключения…"); connectionText.setTextColor(TEXT_SECONDARY);
+        connectionText.setContentDescription("Подключение к 1С проверяется");
+    }
+    private void setConnectionConnected() {
+        if (connectionIcon == null || gateway == null || gateway.demo()) {
+            setConnectionDisconnected();
+            return;
+        }
+        connectionIcon.setText("●"); connectionIcon.setTextColor(ACCENT);
+        connectionIcon.setContentDescription("Подключение к 1С активно");
+        connectionText.setText("1С: подключена"); connectionText.setTextColor(ACCENT);
+        connectionText.setContentDescription("Подключение к 1С активно");
+    }
+    private void setConnectionDisconnected() {
+        if (connectionIcon == null) return;
+        connectionIcon.setText("○"); connectionIcon.setTextColor(TEXT_SECONDARY);
+        connectionIcon.setContentDescription("Подключение к 1С неактивно");
+        connectionText.setText("1С: не подключена"); connectionText.setTextColor(TEXT_SECONDARY);
+        connectionText.setContentDescription("Подключение к 1С неактивно");
+    }
+    private void setConnectionFailure(Throwable error) {
+        if (gateway == null || gateway.demo()) return;
+        Throwable cause = error;
+        while (cause instanceof PendingFailure && cause.getCause() != null) cause = cause.getCause();
+        if (cause instanceof ApiError && !"AUTH".equals(((ApiError) cause).code)) {
+            setConnectionConnected();
+        } else {
+            setConnectionDisconnected();
+        }
+    }
     private void controls() {
         if (saveButton == null) return;
         loading.setVisibility(busy ? View.VISIBLE : View.INVISIBLE); menuButton.setEnabled(!busy);
@@ -642,7 +678,7 @@ public final class MainActivity extends Activity {
             saveButton.setText(title); saveButton.setEnabled(!busy);
         }
     }
-    private void status(String value, boolean error) { statusText.setText(value); statusText.setTextColor(error ? 0xff9e3f2c : MUTED); }
+    private void status(String value, boolean error) { statusText.setText(value); statusText.setTextColor(error ? ERROR : TEXT_SECONDARY); }
     private void show(AlertDialog.Builder builder) {
         if (dialog != null) dialog.dismiss();
         AlertDialog nextDialog = builder.create(); dialog = nextDialog;
@@ -661,12 +697,12 @@ public final class MainActivity extends Activity {
         view.setMaxLines(1); view.setHorizontallyScrolling(false); view.setEllipsize(android.text.TextUtils.TruncateAt.END);
         view.setPadding(dp(8), dp(4), dp(8), dp(4));
         view.setAutoSizeTextTypeUniformWithConfiguration(primary ? 13 : 10, primary ? 17 : 13, 1, TypedValue.COMPLEX_UNIT_SP);
-        view.setTextColor(primary ? Color.WHITE : GREEN);
+        view.setTextColor(primary ? Color.WHITE : ACCENT);
         if (primary) {
             android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
-            states.addState(new int[]{-android.R.attr.state_enabled}, background(0xffaebfb7, 12));
-            states.addState(new int[]{}, background(GREEN, 12)); view.setBackground(states);
-        }
+            states.addState(new int[]{-android.R.attr.state_enabled}, background(0xff394943, 12));
+            states.addState(new int[]{}, background(0xff148f77, 12)); view.setBackground(states);
+        } else view.setBackground(background(SURFACE_ALT, 12));
         view.setMinHeight(dp(44)); return view;
     }
     private void quantityHint(String value) {
