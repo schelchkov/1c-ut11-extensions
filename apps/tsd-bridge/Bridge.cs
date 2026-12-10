@@ -71,6 +71,13 @@ namespace WarehouseCount {
                 }
                 stage = "com.decode";
                 string response = OneCProtocol.Decode((string)result);
+                if (route == "scan") {
+                    var scanResult = Bridge.Json().Deserialize<Dictionary<string, object>>(response);
+                    object status, context;
+                    scanResult.TryGetValue("status", out status);
+                    scanResult.TryGetValue("executionContext", out context);
+                    Diagnostics.Write("request=" + id + " scan.result status=" + Convert.ToString(status) + " executionContext=" + (context == null ? "external" : Convert.ToString(context)));
+                }
                 Diagnostics.Write("request=" + id + " ok route=" + route + " ms=" + timer.ElapsedMilliseconds);
                 return response;
             } catch (Exception error) {

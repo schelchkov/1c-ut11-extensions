@@ -231,7 +231,7 @@ namespace WarehouseCount {
                 try {
                     using(var connection=new OneC(host,db,user,password)) {
                         connection.VerifyModule();
-                        Ui(()=>{moduleStatus.Text="✓ Активен " + Diagnostics.ExpectedModuleBuild; Log("Модуль 1С подтвержден: " + Diagnostics.ExpectedModuleBuild + ". Проверка без записи данных пройдена.");});
+                        Ui(()=>{moduleStatus.Text="✓ Активен " + Diagnostics.ExpectedModuleBuild; Log("Модуль 1С подтвержден: " + Diagnostics.ExpectedModuleBuild + ". Серверное задание проверено без записи товаров.");});
                         action(connection);
                     }
                 }

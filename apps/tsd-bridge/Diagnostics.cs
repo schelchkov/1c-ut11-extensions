@@ -6,8 +6,8 @@ using System.Text;
 
 namespace WarehouseCount {
     internal static class Diagnostics {
-        internal const string Version = "0.2.4-dev";
-        internal const string ExpectedModuleBuild = "2026-12-10-diag-01";
+        internal const string Version = "0.2.5-dev";
+        internal const string ExpectedModuleBuild = "2026-12-10-bg-01";
         private static readonly object gate = new object();
         private static readonly List<string> secrets = new List<string>();
         internal static string FilePath { get; private set; }
@@ -101,13 +101,18 @@ namespace WarehouseCount {
 
         internal static void VerifyModule(string response, string probe) {
             var data = Bridge.Json().Deserialize<Dictionary<string, object>>(Decode(response));
-            object build, echo, transport, module, readOnly;
+            object build, echo, transport, module, readOnly, serverContext, serverBuild, barcodeManager;
             if (!data.TryGetValue("build", out build) || Convert.ToString(build) != Diagnostics.ExpectedModuleBuild
                 || !data.TryGetValue("probe", out echo) || Convert.ToString(echo) != probe
                 || !data.TryGetValue("errorTransport", out transport) || Convert.ToString(transport) != "json-v1"
                 || !data.TryGetValue("module", out module) || Convert.ToString(module) != "ТСД_Обмен"
                 || !data.TryGetValue("readOnly", out readOnly) || !(readOnly is bool) || !(bool)readOnly)
                 throw new InvalidDataException("Выполняется другой модуль 1С. Ожидается " + Diagnostics.ExpectedModuleBuild + ", ответ: " + response);
+            if (!data.TryGetValue("serverContext", out serverContext) || Convert.ToString(serverContext) != "server"
+                || !data.TryGetValue("serverBuild", out serverBuild) || Convert.ToString(serverBuild) != Diagnostics.ExpectedModuleBuild)
+                throw new InvalidDataException("Модуль 1С актуален, но серверное фоновое задание не подтвердило выполнение. Ответ: " + response);
+            if (!data.TryGetValue("barcodeManager", out barcodeManager) || Convert.ToString(barcodeManager) != "ok")
+                throw new InvalidDataException("Серверное задание не подтвердило создание менеджера штрихкодов без записи. Ответ: " + response);
         }
     }
 }

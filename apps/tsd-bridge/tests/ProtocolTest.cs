@@ -56,10 +56,12 @@ namespace WarehouseCount {
             Diagnostics.Start(logs);
             Diagnostics.AddSecret("test-password-do-not-log");
             Diagnostics.Write("redaction test-password-do-not-log");
-            string health=Bridge.Json().Serialize(new { module="ТСД_Обмен", build=Diagnostics.ExpectedModuleBuild, probe="test-probe", readOnly=true, errorTransport="json-v1" });
+            string health=Bridge.Json().Serialize(new { module="ТСД_Обмен", build=Diagnostics.ExpectedModuleBuild, probe="test-probe", readOnly=true, errorTransport="json-v1", serverContext="server", serverBuild=Diagnostics.ExpectedModuleBuild, barcodeManager="ok" });
             OneCProtocol.VerifyModule(health,"test-probe");
             try { OneCProtocol.VerifyModule(health,"wrong-probe"); throw new Exception("wrong health probe accepted"); } catch (InvalidDataException) { }
             try { OneCProtocol.VerifyModule(health.Replace(Diagnostics.ExpectedModuleBuild,"old-build"),"test-probe"); throw new Exception("old module accepted"); } catch (InvalidDataException) { }
+            try { OneCProtocol.VerifyModule(health.Replace("\"serverContext\":\"server\"", "\"serverContext\":\"external\""),"test-probe"); throw new Exception("external worker accepted"); } catch (InvalidDataException) { }
+            try { OneCProtocol.VerifyModule(health.Replace("\"barcodeManager\":\"ok\"", "\"barcodeManager\":\"failed\""),"test-probe"); throw new Exception("missing barcode manager check accepted"); } catch (InvalidDataException) { }
             try { OneCProtocol.Decode("null"); throw new Exception("null accepted"); } catch (InvalidDataException) { }
             try { OneCProtocol.Decode(""); throw new Exception("empty response accepted"); } catch (InvalidDataException) { }
             var portProbe=new TcpListener(IPAddress.Loopback,0); portProbe.Start();
