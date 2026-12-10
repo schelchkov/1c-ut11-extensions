@@ -67,6 +67,7 @@
 			<Language>Русский</Language>
 			<Role>ТСД_ОсновнаяРоль</Role>
 			<CommonModule>ТСД_Обмен</CommonModule>
+			<CommonModule>ОбменМобильныеПереопределяемый</CommonModule>
 			<DataProcessor>ТСД_Подключение</DataProcessor>
 			<InformationRegister>ТСД_ДанныеОбмена</InformationRegister>
 			<InformationRegister>ТСД_Очередь</InformationRegister>
