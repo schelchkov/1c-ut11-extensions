@@ -119,7 +119,7 @@ namespace WarehouseCount {
         bool running;
         private static ComboBox ListBox() { return new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList }; }
         public MainWindow() {
-            Text="Ревизия склада · программа обмена"; AutoScaleMode=AutoScaleMode.Font;
+            Text="Ревизия склада · программа обмена · 0.2.2-dev"; AutoScaleMode=AutoScaleMode.Font;
             Font=new Font("Segoe UI",10); MinimumSize=new Size(650,690); Size=new Size(740,780);
             var grid=new TableLayoutPanel { Dock=DockStyle.Fill, Padding=new Padding(16), ColumnCount=2, AutoScroll=true };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,190)); grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
