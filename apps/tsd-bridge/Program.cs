@@ -119,7 +119,7 @@ namespace WarehouseCount {
         bool running;
         private static ComboBox ListBox() { return new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList }; }
         public MainWindow() {
-            Text="Ревизия склада · программа обмена · 0.2.2-dev"; AutoScaleMode=AutoScaleMode.Font;
+            Text="Ревизия склада · программа обмена · 0.2.3-dev"; AutoScaleMode=AutoScaleMode.Font;
             Font=new Font("Segoe UI",10); MinimumSize=new Size(650,690); Size=new Size(740,780);
             var grid=new TableLayoutPanel { Dock=DockStyle.Fill, Padding=new Padding(16), ColumnCount=2, AutoScroll=true };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,190)); grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -211,7 +211,15 @@ namespace WarehouseCount {
             var thread=new Thread(()=>{
                 try { using(var connection=new OneC(host,db,user,password)) action(connection); }
                 catch(Exception ex) { Ui(()=>Log(ex.GetBaseException().Message)); }
-                finally { Ui(()=>State(false)); }
+                finally {
+                    // Динамические вызовы COM могут оставить временные RCW
+                    // до финализации. Собираем их только после окончания
+                    // подключения, чтобы не замедлять каждое сканирование.
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect();
+                    Ui(()=>State(false));
+                }
             });
             thread.IsBackground=true; thread.SetApartmentState(ApartmentState.STA); thread.Start();
         }

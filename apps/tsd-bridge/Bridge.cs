@@ -19,12 +19,19 @@ namespace WarehouseCount {
     internal sealed class OneC : IDisposable {
         private object connector;
         private object session;
+        private object dataProcessors;
+        private object processorDefinition;
         private object adapter;
         private static string Quote(string s) { return "\"" + s.Replace("\"", "\"\"") + "\""; }
         internal OneC(string cluster, string database, string login, string password) {
             var type = Type.GetTypeFromProgID("V83.COMConnector");
             if (type == null) throw new InvalidOperationException("Установите компонент COM-соединение платформы 8.3.22.1750 той же разрядности, что и программа обмена.");
             connector = Activator.CreateInstance(type);
+            // Не оставляем завершённые подключения во внутреннем пуле
+            // COMConnector. Свойства доступны не во всех сборках платформы,
+            // поэтому старые/ограниченные версии просто пропускаем.
+            TrySetConnectorProperty("PoolCapacity", 0);
+            TrySetConnectorProperty("MaxConnections", 1);
             string options = "Srvr=" + Quote(cluster) + ";Ref=" + Quote(database) + ";";
             if (login.Length > 0) options += "Usr=" + Quote(login) + ";Pwd=" + Quote(password) + ";";
             try { session = ((dynamic)connector).Connect(options); }
@@ -34,17 +41,39 @@ namespace WarehouseCount {
                 Dispose();
                 throw new InvalidOperationException("1С отклонила подключение: " + details + " (HRESULT 0x" + hresult.ToString("X8") + "). Проверьте сервер, имя базы и учетные данные.");
             }
-            try { adapter = ((dynamic)session).DataProcessors.ТСД_Подключение.Create(); }
+            try {
+                // Не оставляем временные RCW от цепочки вызовов. Каждый из
+                // этих объектов держит ссылку на внешнее соединение 1С.
+                dataProcessors = ((dynamic)session).DataProcessors;
+                processorDefinition = ((dynamic)dataProcessors).ТСД_Подключение;
+                adapter = ((dynamic)processorDefinition).Create();
+            }
             catch { Dispose(); throw new InvalidOperationException("В базе отсутствует действующее расширение ТСД или нет права на обработку ТСД_Подключение."); }
         }
         internal string Call(string route, string body, string warehouse, string price) {
             return (string)((dynamic)adapter).ВыполнитьЗапрос(route, body, warehouse, price);
         }
+        private static void Release(object value) {
+            if (value == null || !Marshal.IsComObject(value)) return;
+            try { Marshal.FinalReleaseComObject(value); } catch (Exception) { }
+        }
+        private void TrySetConnectorProperty(string name, int value) {
+            try {
+                if (name == "PoolCapacity") ((dynamic)connector).PoolCapacity = value;
+                else if (name == "MaxConnections") ((dynamic)connector).MaxConnections = value;
+            } catch (Exception) {
+                // В COMConnector 8.3 свойства могут быть только для чтения.
+                // Это не должно мешать штатному подключению.
+            }
+        }
         public void Dispose() {
-            if (adapter != null) Marshal.FinalReleaseComObject(adapter);
-            if (session != null) Marshal.FinalReleaseComObject(session);
-            if (connector != null) Marshal.FinalReleaseComObject(connector);
-            adapter = null; session = null; connector = null;
+            // Освобождаем дочерние объекты раньше самого внешнего соединения.
+            // Иначе rphost видит живую ссылку и сеанс COM остаётся в списке.
+            var currentAdapter = adapter; adapter = null; Release(currentAdapter);
+            var currentDefinition = processorDefinition; processorDefinition = null; Release(currentDefinition);
+            var currentProcessors = dataProcessors; dataProcessors = null; Release(currentProcessors);
+            var currentSession = session; session = null; Release(currentSession);
+            var currentConnector = connector; connector = null; Release(currentConnector);
         }
     }
 
