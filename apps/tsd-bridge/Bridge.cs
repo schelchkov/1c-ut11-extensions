@@ -24,6 +24,8 @@ namespace WarehouseCount {
         private object adapter;
         private static string Quote(string s) { return "\"" + s.Replace("\"", "\"\"") + "\""; }
         internal OneC(string cluster, string database, string login, string password) {
+            Diagnostics.AddSecret(password);
+            Diagnostics.Write("com.connect.begin server=" + cluster + " database=" + database);
             var type = Type.GetTypeFromProgID("V83.COMConnector");
             if (type == null) throw new InvalidOperationException("Установите компонент COM-соединение платформы 8.3.22.1750 той же разрядности, что и программа обмена.");
             connector = Activator.CreateInstance(type);
@@ -39,7 +41,7 @@ namespace WarehouseCount {
                 string details = error.GetBaseException().Message;
                 int hresult = Marshal.GetHRForException(error.GetBaseException());
                 Dispose();
-                throw new InvalidOperationException("1С отклонила подключение: " + details + " (HRESULT 0x" + hresult.ToString("X8") + "). Проверьте сервер, имя базы и учетные данные.");
+                throw new InvalidOperationException("1С отклонила подключение: " + details + " (HRESULT 0x" + hresult.ToString("X8") + "). Проверьте сервер, имя базы и учетные данные.", error);
             }
             try {
                 // Не оставляем временные RCW от цепочки вызовов. Каждый из
@@ -48,22 +50,59 @@ namespace WarehouseCount {
                 processorDefinition = ((dynamic)dataProcessors).ТСД_Подключение;
                 adapter = ((dynamic)processorDefinition).Create();
             }
-            catch { Dispose(); throw new InvalidOperationException("В базе отсутствует действующее расширение ТСД или нет права на обработку ТСД_Подключение."); }
+            catch (Exception error) {
+                Diagnostics.Write("com.adapter.error " + Diagnostics.Describe(error));
+                Dispose(); throw new InvalidOperationException("Не удалось создать ТСД_Подключение: " + error.Message, error);
+            }
+            Diagnostics.Write("com.connect.ok");
         }
         internal string Call(string route, string body, string warehouse, string price) {
-            return (string)((dynamic)adapter).ВыполнитьЗапрос(route, body, warehouse, price);
+            string id = Guid.NewGuid().ToString("N").Substring(0, 12);
+            string stage = "com.invoke";
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            Diagnostics.Write("request=" + id + " begin route=" + route + " warehouse=" + warehouse + " data=" + Diagnostics.RequestSummary(body));
+            try {
+                object result = ((dynamic)adapter).ВыполнитьЗапрос(route, body, warehouse, price);
+                stage = "com.response";
+                if (!(result is string)) {
+                    string resultType = result == null ? "null" : result.GetType().FullName;
+                    Release(result);
+                    throw new InvalidDataException("1С вернула " + resultType + " вместо строки JSON.");
+                }
+                stage = "com.decode";
+                string response = OneCProtocol.Decode((string)result);
+                Diagnostics.Write("request=" + id + " ok route=" + route + " ms=" + timer.ElapsedMilliseconds);
+                return response;
+            } catch (Exception error) {
+                Diagnostics.Write("request=" + id + " fail route=" + route + " stage=" + stage + " ms=" + timer.ElapsedMilliseconds + Environment.NewLine + Diagnostics.Describe(error));
+                if (error is OneCModuleException) throw;
+                throw new InvalidOperationException("Сбой " + stage + ", запрос " + id + ", операция " + route + ": " + error.Message + ". Подробности — кнопка «Открыть журнал» в программе обмена.", error);
+            }
+        }
+        internal void VerifyModule() {
+            try {
+                string probe = Guid.NewGuid().ToString("N");
+                var response = Call("diagnostics", Bridge.Json().Serialize(new { probe }), "", "");
+                OneCProtocol.VerifyModule(response, probe);
+                Diagnostics.Write("module.check.ok build=" + Diagnostics.ExpectedModuleBuild + " response=" + response);
+            } catch (Exception error) {
+                Diagnostics.Write("module.check.fail " + Diagnostics.Describe(error));
+                throw new InvalidOperationException("Модуль 1С НЕ ПРОВЕРЕН. Ожидается " + Diagnostics.ExpectedModuleBuild + ". Обновите общий модуль ТСД_Обмен в расширении, примените обновление БД и откройте новый COM-сеанс (перезапустите программу обмена). Причина: " + error.Message, error);
+            }
         }
         private static void Release(object value) {
             if (value == null || !Marshal.IsComObject(value)) return;
-            try { Marshal.FinalReleaseComObject(value); } catch (Exception) { }
+            try { Marshal.FinalReleaseComObject(value); }
+            catch (Exception error) { Diagnostics.Write("com.release.error " + Diagnostics.Describe(error)); }
         }
         private void TrySetConnectorProperty(string name, int value) {
             try {
                 if (name == "PoolCapacity") ((dynamic)connector).PoolCapacity = value;
                 else if (name == "MaxConnections") ((dynamic)connector).MaxConnections = value;
-            } catch (Exception) {
+            } catch (Exception error) {
                 // В COMConnector 8.3 свойства могут быть только для чтения.
                 // Это не должно мешать штатному подключению.
+                Diagnostics.Write("com.pool.property-unavailable name=" + name + ": " + error.Message);
             }
         }
         public void Dispose() {
@@ -74,6 +113,7 @@ namespace WarehouseCount {
             var currentProcessors = dataProcessors; dataProcessors = null; Release(currentProcessors);
             var currentSession = session; session = null; Release(currentSession);
             var currentConnector = connector; connector = null; Release(currentConnector);
+            Diagnostics.Write("com.release.completed");
         }
     }
 
@@ -125,6 +165,8 @@ namespace WarehouseCount {
                     int marker = message.IndexOf("ТСД: ",StringComparison.Ordinal);
                     int status = ex is InvalidDataException ? 400 : marker >= 0 ? 409 : 503;
                     if (marker >= 0) message = message.Substring(marker + 5).Trim();
+                    Diagnostics.Write("http.error " + ctx.Request.HttpMethod + " " + ctx.Request.Url.AbsolutePath + Environment.NewLine + Diagnostics.Describe(ex));
+                    message = Diagnostics.Redact(message);
                     log(message);
                     try { Error(ctx,status,status == 409 ? "CONFLICT" : "REQUEST",message); }
                     catch (IOException) { }

@@ -15,7 +15,13 @@ namespace WarehouseCount {
             switch(route) {
                 case "state": return "{\"dayId\":\""+id+"\",\"warehouse\":\"Тестовый склад\"}";
                 case "catalog": Check((int)obj["after"]==7,"page"); return "{\"items\":[]}";
-                case "scan": Check((string)obj["barcode"]=="00123","barcode"); return "{\"status\":\"match\",\"expected\":\"7.25\"}";
+                case "scan":
+                    if ((string)obj["barcode"]=="790920151233") return OneCProtocol.Decode(Bridge.Json().Serialize(new {
+                        __tsdError=true, moduleBuild=Diagnostics.ExpectedModuleBuild, requestId="server-error-42", route="scan",
+                        message="ТСД: этап barcode-write/create-record-manager: Обработчик события не найден.",
+                        details="ТСД_Обмен.Модуль(419): Обработчик события не найден. subscription=ЗарегистрироватьИзмененияДляАвтономногоРежимаРегистры"
+                    }));
+                    Check((string)obj["barcode"]=="00123","barcode"); return "{\"status\":\"match\",\"expected\":\"7.25\"}";
                 case "close-day": Check((string)obj["organization"]=="selected","organization spoofed"); return "{\"documents\":[\"Пересчет 1\"],\"state\":{}}";
                 case "report":
                     Check((string)obj["id"]==id,"wrong report");
@@ -46,6 +52,16 @@ namespace WarehouseCount {
                 }
                 return;
             }
+            string logs=Path.Combine(Path.GetTempPath(), "tsd-diagnostics-"+Guid.NewGuid().ToString("N"));
+            Diagnostics.Start(logs);
+            Diagnostics.AddSecret("test-password-do-not-log");
+            Diagnostics.Write("redaction test-password-do-not-log");
+            string health=Bridge.Json().Serialize(new { module="ТСД_Обмен", build=Diagnostics.ExpectedModuleBuild, probe="test-probe", readOnly=true, errorTransport="json-v1" });
+            OneCProtocol.VerifyModule(health,"test-probe");
+            try { OneCProtocol.VerifyModule(health,"wrong-probe"); throw new Exception("wrong health probe accepted"); } catch (InvalidDataException) { }
+            try { OneCProtocol.VerifyModule(health.Replace(Diagnostics.ExpectedModuleBuild,"old-build"),"test-probe"); throw new Exception("old module accepted"); } catch (InvalidDataException) { }
+            try { OneCProtocol.Decode("null"); throw new Exception("null accepted"); } catch (InvalidDataException) { }
+            try { OneCProtocol.Decode(""); throw new Exception("empty response accepted"); } catch (InvalidDataException) { }
             var portProbe=new TcpListener(IPAddress.Loopback,0); portProbe.Start();
             int port=((IPEndPoint)portProbe.LocalEndpoint).Port; portProbe.Stop();
             string root="http://127.0.0.1:"+port+"/test/";
@@ -54,6 +70,8 @@ namespace WarehouseCount {
                 Request(root,"v1/info",null,false,401); Request(root,"v1/info",null,true,200);
                 Request(root,"v1/catalog?after=7",null,true,200); Request(root,"v1/operations/save","{}",true,400);
                 Check(Request(root,"v1/scan","{\"barcode\":\"00123\"}",true,200).Contains("7.25"),"live balance");
+                var serverError=Request(root,"v1/scan","{\"barcode\":\"790920151233\"}",true,409);
+                Check(serverError.Contains("server-error-42") && serverError.Contains(Diagnostics.ExpectedModuleBuild) && serverError.Contains("barcode-write/create-record-manager"), "server diagnostics lost: "+serverError);
                 Request(root,"v1/open","{}",true,409);
                 Request(root,"v1/operations/close-day","{\"organization\":\"spoof\",\"operationId\":\""+id+"\"}",true,200);
                 var csv=Request(root,"v1/reports/"+id+".csv",null,true,200);
@@ -61,7 +79,12 @@ namespace WarehouseCount {
                 Request(root,"v1/reports/other.csv",null,true,400); Request(root,"v1/settings",null,true,404);
                 bridge.Dispose(); Check(loop.Join(2000),"shutdown");
             }
-            Console.WriteLine("OK: authentication, HTTP routes, live scan, conflict, day close, warehouse scope, report and shutdown.");
+            string savedLog=File.ReadAllText(Diagnostics.FilePath);
+            Check(savedLog.Contains("ТСД_Обмен.Модуль(419)") && savedLog.Contains("server-error-42"),"server error missing from log");
+            Check(!savedLog.Contains("test-password-do-not-log"),"password leaked");
+            Check(Diagnostics.RequestSummary("{\"password\":\"test-password-do-not-log\",\"barcode\":\"790920151233\"}").Contains("790920151233"),"barcode not logged");
+            Check(!Diagnostics.RequestSummary("{\"password\":\"test-password-do-not-log\"}").Contains("password"),"request password leaked");
+            Console.WriteLine("OK: authentication, routes, live scan, conflict, day close, report, shutdown; module build/probe, JSON error transport, source line, log persistence and password redaction.");
         }
     }
 }

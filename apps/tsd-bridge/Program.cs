@@ -114,12 +114,14 @@ namespace WarehouseCount {
         readonly ComboBox bases=ListBox(), warehouse=ListBox(), org=ListBox(), price=ListBox(), ip=ListBox();
         readonly Button read=new Button(), start=new Button(), stop=new Button();
         readonly Button qr=new Button();
+        readonly Button verify=new Button(), openLog=new Button();
+        readonly Label moduleStatus=new Label();
         readonly BridgeSettings settings;
         volatile Bridge server;
         bool running;
         private static ComboBox ListBox() { return new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList }; }
         public MainWindow() {
-            Text="Ревизия склада · программа обмена · 0.2.3-dev"; AutoScaleMode=AutoScaleMode.Font;
+            Text="Ревизия склада · программа обмена · " + Diagnostics.Version; AutoScaleMode=AutoScaleMode.Font;
             Font=new Font("Segoe UI",10); MinimumSize=new Size(650,690); Size=new Size(740,780);
             var grid=new TableLayoutPanel { Dock=DockStyle.Fill, Padding=new Padding(16), ColumnCount=2, AutoScroll=true };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,190)); grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -128,7 +130,9 @@ namespace WarehouseCount {
             Add(grid,"База из списка 1С",bases); Add(grid,"Сервер 1С",cluster); Add(grid,"Имя тестовой базы",database);
             Add(grid,"Пользователь 1С",login); pass.UseSystemPasswordChar=true; Add(grid,"Пароль 1С",pass);
             cluster.Text=settings.Cluster; database.Text=settings.Database; login.Text=settings.Login; pass.Text=settings.Password;
-            read.Text="Получить список из 1С"; Add(grid,"",read);
+            read.Text="Получить список из 1С"; read.AutoSize=true; Add(grid,"",read);
+            verify.Text="Проверить модуль 1С"; verify.AutoSize=true; Add(grid,"",verify);
+            moduleStatus.Text="Ещё не проверен"; moduleStatus.AutoSize=true; Add(grid,"Модуль 1С",moduleStatus);
             Add(grid,"Склад",warehouse); Add(grid,"Организация",org); Add(grid,"Розничный вид цены",price);
             Add(grid,"IP компьютера",ip); Add(grid,"Пароль ТСД",token);
             var buttons=new FlowLayoutPanel { AutoSize=true }; start.Text="Запустить"; stop.Text="Остановить";
@@ -136,6 +140,7 @@ namespace WarehouseCount {
             url.ReadOnly=true; var qrRow=new FlowLayoutPanel {AutoSize=true}; qrRow.Controls.Add(url); qrRow.Controls.Add(qr);
             Add(grid,"Подключение для ТСД",qrRow); journal.Multiline=true; journal.ReadOnly=true;
             journal.ScrollBars=ScrollBars.Vertical; journal.Height=130; Add(grid,"Сообщения",journal);
+            openLog.Text="Открыть журнал"; openLog.AutoSize=true; Add(grid,"Диагностика",openLog);
             byte[] random=new byte[9]; using (var gen=RandomNumberGenerator.Create()) gen.GetBytes(random);
             token.Text=string.IsNullOrEmpty(settings.Token) ? BitConverter.ToString(random).Replace("-","").ToLowerInvariant() : settings.Token;
             foreach (var address in NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up)
@@ -156,6 +161,12 @@ namespace WarehouseCount {
             foreach (var combo in new[]{warehouse,org,price,ip}) combo.SelectedIndexChanged+=(s,e)=>SaveSettings();
             bases.SelectedIndexChanged+=(s,e)=>SaveSettings();
             read.Click+=(s,e)=>LoadOptions(); start.Click+=(s,e)=>Start(); stop.Click+=(s,e)=>{var current=server; if (current!=null) current.Dispose();};
+            verify.Click+=(s,e)=>Run(c=>{});
+            openLog.Click+=(s,e)=>{
+                if (Diagnostics.FilePath == null) { Log("Не удалось создать журнал: " + Diagnostics.Failure); return; }
+                try { Process.Start(new ProcessStartInfo(Diagnostics.FilePath) { UseShellExecute=true }); }
+                catch (Exception ex) { Log("Не удалось открыть журнал: " + ex.Message + ". Файл: " + Diagnostics.FilePath); }
+            };
             qr.Text="Показать QR"; qr.AutoSize=true; qr.Click+=(s,e)=>ShowQr();
             FormClosing+=(s,e)=>{var current=server; if(current!=null) current.Dispose();};
             State(false);
@@ -169,7 +180,13 @@ namespace WarehouseCount {
             grid.Controls.Add(field,1,row);
         }
         private void Ui(Action action) { if (!IsDisposed && IsHandleCreated) { try { BeginInvoke(action); } catch (InvalidOperationException) {} } }
-        private void Log(string value) { journal.AppendText(DateTime.Now.ToString("HH:mm:ss")+"  "+value+Environment.NewLine); }
+        private void Log(string value) {
+            Diagnostics.AddSecret(pass.Text); Diagnostics.AddSecret(token.Text);
+            value=Diagnostics.Redact(value);
+            Diagnostics.Write("ui " + value);
+            journal.AppendText(DateTime.Now.ToString("HH:mm:ss")+"  "+value+Environment.NewLine);
+            if (Diagnostics.Failure != null) journal.AppendText("Журнал недоступен: " + Diagnostics.Failure + Environment.NewLine);
+        }
         private void SaveSettings() {
             settings.Cluster=cluster.Text.Trim(); settings.Database=database.Text.Trim(); settings.Login=login.Text.Trim(); settings.Password=pass.Text;
             settings.Token=token.Text.Trim(); settings.Ip=ip.SelectedItem == null ? "" : ip.SelectedItem.ToString();
@@ -179,10 +196,10 @@ namespace WarehouseCount {
             settings.PriceId=price.SelectedItem is Choice ? ((Choice)price.SelectedItem).id : settings.PriceId;
             SettingsStore.Save(settings);
         }
-        private void ClearOptions() { foreach(var list in new[]{warehouse,org,price}) list.Items.Clear(); start.Enabled=false; url.Clear(); }
+        private void ClearOptions() { foreach(var list in new[]{warehouse,org,price}) list.Items.Clear(); start.Enabled=false; url.Clear(); moduleStatus.Text="Ещё не проверен"; }
         private void State(bool busy) {
             running=busy;
-            foreach(Control c in new Control[]{cluster,database,login,pass,bases,warehouse,org,price,ip,token,read}) c.Enabled=!busy;
+            foreach(Control c in new Control[]{cluster,database,login,pass,bases,warehouse,org,price,ip,token,read,verify}) c.Enabled=!busy;
             start.Enabled=!busy && warehouse.Items.Count>0 && org.Items.Count>0 && price.Items.Count>0;
             qr.Enabled=!busy && !string.IsNullOrEmpty(url.Text);
             stop.Enabled=busy && server!=null;
@@ -208,9 +225,20 @@ namespace WarehouseCount {
             var host=cluster.Text.Trim(); var db=database.Text.Trim(); var user=login.Text.Trim(); var password=pass.Text;
             if(host.Length==0 || db.Length==0) {Log("Укажите сервер 1С и имя тестовой базы."); return;}
             State(true);
+            Diagnostics.AddSecret(password); Diagnostics.AddSecret(token.Text);
+            moduleStatus.Text="Проверяется…";
             var thread=new Thread(()=>{
-                try { using(var connection=new OneC(host,db,user,password)) action(connection); }
-                catch(Exception ex) { Ui(()=>Log(ex.GetBaseException().Message)); }
+                try {
+                    using(var connection=new OneC(host,db,user,password)) {
+                        connection.VerifyModule();
+                        Ui(()=>{moduleStatus.Text="✓ Активен " + Diagnostics.ExpectedModuleBuild; Log("Модуль 1С подтвержден: " + Diagnostics.ExpectedModuleBuild + ". Проверка без записи данных пройдена.");});
+                        action(connection);
+                    }
+                }
+                catch(Exception ex) {
+                    Diagnostics.Write("worker.error " + Diagnostics.Describe(ex));
+                    Ui(()=>{moduleStatus.Text="Ошибка — откройте журнал"; Log(ex.Message);});
+                }
                 finally {
                     // Динамические вызовы COM могут оставить временные RCW
                     // до финализации. Собираем их только после окончания
@@ -289,6 +317,7 @@ namespace WarehouseCount {
                     }
                 }
             }
+            Diagnostics.Start();
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainWindow());
         }
