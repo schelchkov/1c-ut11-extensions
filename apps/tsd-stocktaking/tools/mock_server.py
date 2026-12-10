@@ -90,7 +90,7 @@ class Fixture:
     def state(self):
         session = self.session()
         result = dict(protocol=1, environment="test", warehouse="Тестовый HTTP-склад", employee="Тестовый сотрудник",
-                      cycleId=session["cycle"], dayId=session["day"], dayClosed=bool(session["closed"]), lastReportDayId=session["last_report"])
+                      cycleId=session["cycle"], dayId=session["day"], dayClosed=bool(session["closed"]), lastReportDayId=session["last_report"], restartSupported=True)
         result["total"] = self.one("SELECT COUNT(*) FROM items")[0]
         result["done"] = self.one("SELECT COUNT(*) FROM entries WHERE cycle=? AND status=1", (session["cycle"],))[0]
         result["deferredCount"] = self.one("SELECT COUNT(*) FROM entries WHERE cycle=? AND status=2", (session["cycle"],))[0]
@@ -201,11 +201,16 @@ class Fixture:
                 self.db.execute("UPDATE session SET day=?,closed=0 WHERE id=1", (uid(),))
             return dict(continued=True)
         if kind == "new-cycle":
+            if body.get("cycleId") != session["cycle"]:
+                raise Rejected("Круг ревизии изменился")
+            restart = body.get("restart") is True
+            if restart and body.get("dayId") != session["day"]:
+                raise Rejected("Дневная часть изменилась")
             remaining = self.one("SELECT COUNT(*) FROM entries WHERE cycle=? AND status<>1", (session["cycle"],))[0]
-            if remaining or not session["closed"]:
+            if not restart and (remaining or not session["closed"]):
                 raise Rejected("Остались непроверенные позиции или незавершенный день")
             self.create_cycle()
-            return dict(newCycle=True)
+            return dict(newCycle=True, restarted=restart)
         raise Rejected("Неизвестная операция", "REQUEST", 400)
 
     def get(self, path, query):

@@ -84,6 +84,7 @@ final class LocalGateway implements Gateway {
         JSONObject state = new JSONObject();
         state.put("protocol", 1).put("environment", "demo").put("warehouse", "Учебный склад").put("employee", "Демо сотрудник");
         state.put("cycleId", cycle()).put("dayId", day()).put("dayClosed", dayClosed());
+        state.put("restartSupported", true);
         try (Cursor cursor = db().rawQuery("SELECT total,done,deferred FROM cycles WHERE id=?", new String[]{cycle()})) {
             if (!cursor.moveToFirst()) throw new IllegalStateException("Нет текущего круга");
             state.put("total", cursor.getInt(0)).put("done", cursor.getInt(1)).put("deferredCount", cursor.getInt(2));
@@ -253,10 +254,14 @@ final class LocalGateway implements Gateway {
         }
         if ("new-cycle".equals(kind)) {
             if (!cycle().equals(request.optString("cycleId"))) throw ApiError.conflict("Круг ревизии изменился");
-            if (!dayClosed() || longValue("SELECT total-done FROM cycles WHERE id=?", new String[]{cycle()}) != 0)
+            boolean restart = Boolean.TRUE.equals(request.opt("restart"));
+            if (restart && !day().equals(request.optString("dayId"))) throw ApiError.conflict("Дневная часть изменилась");
+            if (!restart && (!dayClosed() || longValue("SELECT total-done FROM cycles WHERE id=?", new String[]{cycle()}) != 0))
                 throw ApiError.conflict("Сначала проверьте отложенные позиции и завершите день");
+            // Старые cycles/days/counts остаются в БД. Новый день не применяет
+            // неприменённые факты старого дня; последний акт также сохраняется.
             createCycle();
-            return new JSONObject().put("newCycle", true);
+            return new JSONObject().put("newCycle", true).put("restarted", restart);
         }
         if ("demo-receipt".equals(kind)) {
             String item = request.getString("itemId");

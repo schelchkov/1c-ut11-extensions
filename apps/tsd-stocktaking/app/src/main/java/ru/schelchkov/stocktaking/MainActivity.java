@@ -73,7 +73,7 @@ public final class MainActivity extends Activity {
     private AlertDialog dialog;
     private boolean busy, resumed;
     private long uiGeneration, lastScanTime;
-    private String lastBarcode = "", exportDay = "", draftItem = "", draftText = "";
+    private String lastBarcode = "", exportDay = "", draftItem = "", draftText = "", draftCycle = "";
     // Kept only in the Activity state/bundle. The password is not written to preferences.
     private String activeConnectionUrl = "", activeConnectionLogin = "", activeConnectionPassword = "";
     private EditText connectionUrlField, connectionLoginField, connectionPasswordField;
@@ -86,6 +86,7 @@ public final class MainActivity extends Activity {
         scanner = new ScannerInput(this, code -> validate(code, false));
         if (savedInstanceState != null) {
             draftItem = savedInstanceState.getString("draftItem", ""); draftText = savedInstanceState.getString("draftText", "");
+            draftCycle = savedInstanceState.getString("draftCycle", "");
             activeConnectionUrl = savedInstanceState.getString("activeConnectionUrl", "");
             activeConnectionLogin = savedInstanceState.getString("activeConnectionLogin", "");
             activeConnectionPassword = savedInstanceState.getString("activeConnectionPassword", "");
@@ -115,6 +116,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putString("draftItem", current == null ? draftItem : current.optString("id"));
         out.putString("draftText", quantity.getText().toString());
+        out.putString("draftCycle", state == null ? draftCycle : state.optString("cycleId"));
         out.putString("activeConnectionUrl", activeConnectionUrl);
         out.putString("activeConnectionLogin", activeConnectionLogin);
         out.putString("activeConnectionPassword", activeConnectionPassword);
@@ -230,7 +232,7 @@ public final class MainActivity extends Activity {
         statusText.setMaxLines(2); statusText.setEllipsize(android.text.TextUtils.TruncateAt.END);
         statusText.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(statusText, new LinearLayout.LayoutParams(-1, dp(32)));
-        saveButton = button("Сохранить и далее ↵", true); saveButton.setOnClickListener(view -> primary());
+        saveButton = button("Повторить загрузку", true); saveButton.setOnClickListener(view -> primary());
         saveButton.setId(R.id.save_count);
         root.addView(saveButton, new LinearLayout.LayoutParams(-1, dp(48)));
         LinearLayout bottom = row();
@@ -283,7 +285,9 @@ public final class MainActivity extends Activity {
         } catch (Exception error) { throw new PendingFailure(error, pending, true); }
     }
     private void render(JSONObject next) throws Exception {
-        if (current != null && current.optString("id").equals(draftItem)) draftText = quantity.getText().toString();
+        if (!next.optString("cycleId").equals(draftCycle)) { draftItem = ""; draftText = ""; }
+        else if (current != null && current.optString("id").equals(draftItem)) draftText = quantity.getText().toString();
+        draftCycle = next.optString("cycleId");
         state = next; current = next.optJSONObject("current"); unconfirmed = null;
         setConnectionConnected();
         progressText.setText(getString(R.string.progress, next.getInt("done"), next.getInt("total"), next.getInt("deferredCount")));
@@ -366,7 +370,7 @@ public final class MainActivity extends Activity {
         if (state == null) { reload(); return; }
         if (current == null) {
             if (state.optBoolean("dayClosed")) {
-                if (state.optInt("done") == state.optInt("total")) mutate("new-cycle", object("cycleId", state.optString("cycleId")));
+                if (state.optInt("done") == state.optInt("total")) confirmRestart();
                 else mutate("continue-day", object("dayId", state.optString("dayId")));
             } else if (state.optInt("deferredCount") > 0) showDeferred(0); else finishDayOrExport();
             return;
@@ -388,9 +392,10 @@ public final class MainActivity extends Activity {
                 pendingStore.put(target.profile(), kind, payload);
                 return replay(target, pending);
             }, next -> {
-                if ("save".equals(kind)) { draftItem = ""; draftText = ""; }
+                if ("save".equals(kind) || "new-cycle".equals(kind)) { draftItem = ""; draftText = ""; }
                 render(next);
                 if ("close-day".equals(kind)) status(gateway.demo() ? "Учебный день завершен. Данные 1С не изменялись" : "День завершен. Акт доступен для сохранения.", false);
+                if ("new-cycle".equals(kind)) status("Ревизия начата с первой позиции. Сканируйте товар", false);
             });
         } catch (Exception error) { failure(error); }
     }
@@ -441,8 +446,8 @@ public final class MainActivity extends Activity {
     private void showMenu() {
         if (busy) return;
         String[] entries = gateway.demo()
-            ? new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Учебный приход +1 (проверка конфликта)", "О приложении"}
-            : new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Учебный режим", "О приложении"};
+            ? new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Начать ревизию сначала", "Учебный приход +1 (проверка конфликта)", "О приложении"}
+            : new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Начать ревизию сначала", "Учебный режим", "О приложении"};
         show(new AlertDialog.Builder(this).setTitle("Ревизия склада").setItems(entries, (d, which) -> {
             dialog = null;
             switch (which) {
@@ -450,7 +455,8 @@ public final class MainActivity extends Activity {
                 case 1: exportReport(); break;
                 case 2: scannerSettings(); break;
                 case 3: connectionSettings(); break;
-                case 4:
+                case 4: confirmRestart(); break;
+                case 5:
                     if (gateway.demo()) simulateReceipt();
                     else connect(new LocalGateway(this));
                     break;
@@ -460,6 +466,36 @@ public final class MainActivity extends Activity {
                         .setPositiveButton("Понятно", null));
             }
         }));
+    }
+    private void confirmRestart() {
+        if (busy || state == null) return;
+        if (unconfirmed != null) { status("Сначала повторите отправку неподтверждённой операции", true); return; }
+        if (!gateway.demo() && !state.optBoolean("restartSupported")) {
+            show(new AlertDialog.Builder(this).setTitle("Нужно обновить модуль 1С")
+                .setMessage("Для начала ревизии заново обновите ТСД_Обмен из комплекта 1.0.1 и перезапустите программу обмена.")
+                .setPositiveButton("Понятно", null)); return;
+        }
+        String cycle = state.optString("cycleId"), day = state.optString("dayId");
+        Gateway target = gateway;
+        show(new AlertDialog.Builder(this).setTitle("Начать ревизию сначала?")
+            .setMessage("Подтверждение 1 из 2.\n\nНовый круг начнётся с первой позиции. Проверенные и отложенные товары потребуется пройти заново."
+                + "\n\nПроведённые документы и последний акт сохранятся. Результаты незавершённого дня останутся в истории прежнего круга и не будут применены к остаткам. Введённое, но не отправленное количество будет очищено.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Далее", (d, which) -> {
+                dialog = null;
+                show(new AlertDialog.Builder(this).setTitle("Окончательное подтверждение")
+                    .setMessage("Подтверждение 2 из 2.\n\nДействительно начать ревизию с первой позиции и обнулить прогресс нового круга?")
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Начать сначала", (last, choice) -> {
+                        dialog = null;
+                        if (busy || unconfirmed != null || gateway != target || state == null
+                                || !cycle.equals(state.optString("cycleId")) || !day.equals(state.optString("dayId"))) {
+                            status("Ревизия изменилась. Откройте подтверждение заново", true); return;
+                        }
+                        try { mutate("new-cycle", object("cycleId", cycle, "dayId", day).put("restart", true)); }
+                        catch (Exception error) { failure(error); }
+                    }));
+            }));
     }
     private void scannerSettings() {
         EditText action = input("Action события сканера"); action.setText(preferences.getString("scannerAction", ScannerInput.DEFAULT_ACTION));
@@ -669,7 +705,7 @@ public final class MainActivity extends Activity {
         dayButton.setEnabled(!busy && unconfirmed == null && state != null);
         dayButton.setText(state != null && state.optBoolean("dayClosed") ? "Сохранить акт CSV" : "Завершить день");
         if (unconfirmed != null) { saveButton.setText("Повторить отправку"); saveButton.setEnabled(!busy); }
-        else if (current != null) { saveButton.setText("Сохранить и далее ↵"); saveButton.setEnabled(ready && !quantity.getText().toString().isEmpty()); }
+        else if (current != null) { saveButton.setEnabled(false); }
         else {
             String title = "Повторить загрузку";
             if (state != null) title = state.optBoolean("dayClosed")
@@ -677,6 +713,9 @@ public final class MainActivity extends Activity {
                 : (state.optInt("deferredCount") > 0 ? "Открыть отложенные" : "Завершить день");
             saveButton.setText(title); saveButton.setEnabled(!busy);
         }
+        // ENT сохраняет факт. Экранная кнопка нужна только для восстановления
+        // обмена и действий на экране без текущего товара (продолжение дня).
+        saveButton.setVisibility(current != null && unconfirmed == null ? View.GONE : View.VISIBLE);
     }
     private void status(String value, boolean error) { statusText.setText(value); statusText.setTextColor(error ? ERROR : TEXT_SECONDARY); }
     private void show(AlertDialog.Builder builder) {

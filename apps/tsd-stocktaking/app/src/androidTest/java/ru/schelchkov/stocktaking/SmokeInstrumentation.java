@@ -24,6 +24,7 @@ public final class SmokeInstrumentation extends Instrumentation {
             } else {
                 testHttpAddresses();
                 localScenario();
+                restartScenario();
                 rollingPhotoScenario();
                 if (arguments != null && arguments.containsKey("bridgeBase")) bridgeScenario(arguments.getString("bridgeBase"));
                 if (arguments != null && arguments.containsKey("testBase")) networkScenario(arguments.getString("testBase"));
@@ -257,6 +258,40 @@ public final class SmokeInstrumentation extends Instrumentation {
         check(remote.catalog(0, 50).length() == 50, "HTTP-порция");
         check(remote.photo("category-0").length > 0, "HTTP-фото");
     }
+    private void restartScenario() throws Exception {
+        Context context = getTargetContext(); String database = "instrumentation-restart-v1.db";
+        context.deleteDatabase(database);
+        Gateway g = new LocalGateway(context, database, 8);
+        JSONObject s = g.state(), first = s.getJSONObject("current");
+        String oldCycle = s.getString("cycleId");
+        g.mutate("save", saveRequest(first, match(g, first).getString("validationId"), first.getString("expected")));
+        JSONObject closed = g.mutate("close-day", request().put("dayId", s.getString("dayId")));
+        String reportDay = closed.getString("closedDayId"), report = g.report(reportDay);
+        s = g.mutate("continue-day", request().put("dayId", reportDay)).getJSONObject("state");
+        JSONObject second = s.getJSONObject("current");
+        String stock = second.getString("expected");
+        g.mutate("save", saveRequest(second, match(g, second).getString("validationId"), "20"));
+        s = g.state();
+        g.mutate("defer", request().put("contextId", s.getJSONObject("current").getString("contextId")).put("reason", "Проверка"));
+        String day = s.getString("dayId");
+        rejects("CONFLICT", () -> g.mutate("new-cycle", request().put("cycleId", oldCycle)));
+        rejects("CONFLICT", () -> g.mutate("new-cycle", request().put("cycleId", oldCycle).put("dayId", "old-day").put("restart", true)));
+        JSONObject restart = request().put("cycleId", oldCycle).put("dayId", day).put("restart", true);
+        JSONObject result = g.mutate("new-cycle", restart).getJSONObject("state");
+        check(!oldCycle.equals(result.getString("cycleId")), "Начало заново создаёт новый круг");
+        check(result.getInt("done") == 0 && result.getInt("deferredCount") == 0 && result.getInt("dayCount") == 0, "Новый прогресс пустой");
+        check(result.getJSONObject("current").getInt("seq") == 1, "Новый круг начинается с первой позиции");
+        check(reportDay.equals(result.getString("lastReportDayId")) && report.equals(g.report(reportDay)), "Предыдущий акт сохранён");
+        check(stock.equals(g.open(second.getString("id")).getJSONObject("current").getString("expected")), "Незавершённый факт не меняет остаток при начале заново");
+        JSONObject replay = g.mutate("new-cycle", restart);
+        check(replay.optBoolean("duplicate") && result.getString("cycleId").equals(replay.getJSONObject("state").getString("cycleId")), "Повтор не создаёт ещё один круг");
+        rejects("CONFLICT", () -> g.scan(second.getString("contextId"), second.getString("demoBarcode"), false));
+        JSONObject active = g.state();
+        g.mutate("close-day", request().put("dayId", active.getString("dayId")));
+        g.mutate("continue-day", request().put("dayId", active.getString("dayId")));
+        check(stock.equals(g.open(second.getString("id")).getJSONObject("current").getString("expected")), "Закрытие нового дня не применяет старые факты");
+    }
+
     private void rollingPhotoScenario() throws Exception {
         java.util.Set<String> downloaded = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
         java.util.concurrent.atomic.AtomicInteger catalogCalls = new java.util.concurrent.atomic.AtomicInteger();
