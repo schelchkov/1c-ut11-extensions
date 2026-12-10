@@ -93,7 +93,9 @@ final class HttpGateway implements Gateway {
             if (!success) {
                 String message = "Сервис ответил HTTP " + status, code = "HTTP";
                 if (response.length > 0) {
-                    try { JSONObject error = new JSONObject(new String(response, StandardCharsets.UTF_8)); message = error.optString("message", message); code = error.optString("code", code); }
+                    String rawResponse = new String(response, StandardCharsets.UTF_8);
+                    if (BuildConfig.DEBUG) android.util.Log.e("HttpGateway", "HTTP " + status + " " + path + " response=" + rawResponse);
+                    try { JSONObject error = new JSONObject(rawResponse); message = error.optString("message", message); code = error.optString("code", code); }
                     catch (org.json.JSONException malformed) { android.util.Log.w("HttpGateway", "Non-JSON error response, HTTP " + status); }
                 }
                 // Authentication failure cannot resolve an earlier uncertain write.

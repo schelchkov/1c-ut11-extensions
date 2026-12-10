@@ -84,7 +84,15 @@ namespace WarehouseCount {
                 catch (Exception) { if (stopping || !listener.IsListening) return; throw; }
                 try { Dispatch(ctx); }
                 catch (Exception ex) {
-                    var message = ex.GetBaseException().Message;
+                    // Для COM-вызова 1С полезное описание может находиться
+                    // во внешнем исключении, а GetBaseException() оставляет
+                    // только общий NullReference-текст. Сохраняем цепочку
+                    // сообщений, чтобы серверный этап был виден на ТСД.
+                    var messages = new List<string>();
+                    for (var current = ex; current != null; current = current.InnerException)
+                        if (!string.IsNullOrWhiteSpace(current.Message) && !messages.Contains(current.Message)) messages.Add(current.Message);
+                    var message = string.Join(" | ", messages);
+                    if (string.IsNullOrWhiteSpace(message)) message = ex.GetBaseException().Message;
                     int marker = message.IndexOf("ТСД: ",StringComparison.Ordinal);
                     int status = ex is InvalidDataException ? 400 : marker >= 0 ? 409 : 503;
                     if (marker >= 0) message = message.Substring(marker + 5).Trim();
