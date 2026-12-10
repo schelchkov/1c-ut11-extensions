@@ -79,6 +79,20 @@
       "manifest_asset_name": "product-cards-extension-0.1.1.json",
       "checksum_asset_name": "SHA256SUMS",
       "manifest_file": "docs/releases/product-cards-extension-0.1.1.json"
+    },
+    {
+      "tag": "tsd-stocktaking-app/v1.0.0",
+      "title": "Ревизия склада для Urovo DT40 — клиент 1.0.0",
+      "notes_file": "docs/releases/github-tsd-stocktaking-app-1.0.0.md",
+      "manifest_file": "docs/releases/tsd-stocktaking-app-1.0.0.json",
+      "artifact_name": "TsdStock-1.0.0-debug.apk",
+      "checksum_file": "apps/tsd-stocktaking/dist/tsd-stocktaking/1.0.0/SHA256SUMS",
+      "sha256": "42d90096a68eea2d34e30baee65623efc26d60962f840beb7cd9fc77b55f7203",
+      "size_bytes": 5789021,
+      "url": "https://github.com/schelchkov/1c-ut11-extensions/releases/tag/tsd-stocktaking-app/v1.0.0",
+      "download_url": "https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v1.0.0/TsdStock-1.0.0-debug.apk",
+      "asset_name": "TsdStock-1.0.0-debug.apk",
+      "checksum_asset_name": "SHA256SUMS"
     }
   ]
 }
