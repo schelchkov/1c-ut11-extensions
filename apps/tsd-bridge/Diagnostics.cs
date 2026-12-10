@@ -6,8 +6,8 @@ using System.Text;
 
 namespace WarehouseCount {
     internal static class Diagnostics {
-        internal const string Version = "0.2.5-dev";
-        internal const string ExpectedModuleBuild = "2026-12-10-bg-01";
+        internal const string Version = "0.2.6-dev";
+        internal const string ExpectedModuleBuild = "2026-12-10-bg-02";
         private static readonly object gate = new object();
         private static readonly List<string> secrets = new List<string>();
         internal static string FilePath { get; private set; }
