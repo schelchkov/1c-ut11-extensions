@@ -51,6 +51,9 @@ final class HttpGateway implements Gateway {
     @Override public JSONObject scan(String contextId, String barcode, boolean bindUnknown) throws Exception {
         check(); return json("POST", "/v1/scan", new JSONObject().put("contextId", contextId).put("barcode", barcode).put("bindUnknown", bindUnknown));
     }
+    @Override public JSONObject confirmWithoutBarcode(String contextId) throws Exception {
+        check(); return json("POST", "/v1/scan", new JSONObject().put("contextId", contextId).put("withoutBarcode", true));
+    }
     @Override public JSONObject mutate(String kind, JSONObject request) throws Exception {
         check();
         if (!kind.matches("[a-z-]+")) throw new IllegalArgumentException("Неверная операция");

@@ -48,6 +48,12 @@ public final class CoreTestMain {
         check(report.contains("Излишки в розничных ценах;15"), "Итог излишков");
         check(report.contains("Сальдо (излишки минус недостача);-186"), "Отдельное сальдо");
         check(report.contains("\"'=опасная;строка\""), "Текст не превращается в формулу");
+        String manualReport = CsvReport.render("manual-day", Arrays.asList(
+            new CsvReport.Row("2026-12-11", "Тест", "Без этикетки", "л", "", new BigDecimal("10"), new BigDecimal("8.5"), new BigDecimal("100")),
+            new CsvReport.Row("2026-12-11", "Тест", "Весовой", "кг", "", new BigDecimal("2"), new BigDecimal("3.25"), new BigDecimal("40"))
+        ));
+        check(manualReport.contains("Без штрихкода"), "Пометка ручного подтверждения в акте");
+        check(manualReport.contains("Недостача в розничных ценах;150") && manualReport.contains("Излишки в розничных ценах;50"), "Ручной факт включён в суммы");
         Set<String> barcodes = new HashSet<>();
         for (int i = 0; i < DemoCatalog.SIZE; i++) {
             DemoCatalog.Item item = DemoCatalog.item(i);

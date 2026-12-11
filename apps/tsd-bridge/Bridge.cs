@@ -280,7 +280,7 @@ namespace WarehouseCount {
         internal static byte[] Bytes(string json) {
             var report = Bridge.Json().Deserialize<Dictionary<string,object>>(json);
             var text = new StringBuilder("\uFEFFАкт расхождений;").Append(Cell((string)report["warehouse"])).Append(';').Append(Cell((string)report["dayId"])).Append("\r\n");
-            text.Append("Дата;Сотрудник;Номенклатура;Характеристика;Единица;Штрихкод;Учет при сканировании;Факт;Разница;Розничная цена;Недостача;Излишек;Примечание\r\n");
+            text.Append("Дата;Сотрудник;Номенклатура;Характеристика;Единица;Штрихкод;Учет при подтверждении;Факт;Разница;Розничная цена;Недостача;Излишек;Примечание\r\n");
             decimal loss=0,surplus=0;
             int missing=0;
             foreach (Dictionary<string,object> row in (System.Collections.IEnumerable)report["rows"]) {
@@ -297,6 +297,10 @@ namespace WarehouseCount {
                         loss+=l; surplus+=s; minus=Number(l); plus=Number(s);
                     } else { missing++; note="Нет розничной цены. Сумма требует оценки."; }
                 }
+                // Пометка ручной проверки не является причиной исключения
+                // строки из расчёта недостачи/излишка. Добавляем после сумм.
+                if (get("verificationMethod") == "manual")
+                    note = "Без штрихкода: товар подтверждён вручную" + (note == "" ? "" : ". " + note);
                 text.AppendLine(string.Join(";",Cell(get("savedAt")),Cell(get("employee")),Cell(get("name")),Cell(get("characteristic")),Cell(get("unit")),Cell(get("barcode")),Number(expected),Number(actual),Number(diff),priced ? Number(price) : "",minus,plus,Cell(note)));
             }
             text.AppendLine("Недостача;"+Number(loss)).AppendLine("Излишек;"+Number(surplus)).AppendLine("Сальдо;"+Number(surplus-loss));

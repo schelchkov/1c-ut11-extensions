@@ -16,6 +16,10 @@ namespace WarehouseCount {
                 case "state": return "{\"dayId\":\""+id+"\",\"warehouse\":\"Тестовый склад\"}";
                 case "catalog": Check((int)obj["after"]==7,"page"); return "{\"items\":[]}";
                 case "scan":
+                    if (obj.ContainsKey("withoutBarcode") && (bool)obj["withoutBarcode"]) {
+                        Check(!obj.ContainsKey("barcode"), "No fake barcode for manual count");
+                        return "{\"status\":\"match\",\"verificationMethod\":\"manual\",\"barcode\":\"\",\"validationId\":\"manual-proof\",\"expected\":\"9.75\"}";
+                    }
                     if ((string)obj["barcode"]=="790920151233") return OneCProtocol.Decode(Bridge.Json().Serialize(new {
                         __tsdError=true, moduleBuild=Diagnostics.ExpectedModuleBuild, requestId="server-error-42", route="scan",
                         message="ТСД: этап barcode-write/create-record-manager: Обработчик события не найден.",
@@ -56,12 +60,13 @@ namespace WarehouseCount {
             Diagnostics.Start(logs);
             Diagnostics.AddSecret("test-password-do-not-log");
             Diagnostics.Write("redaction test-password-do-not-log");
-            string health=Bridge.Json().Serialize(new { module="ТСД_Обмен", build=Diagnostics.ExpectedModuleBuild, probe="test-probe", readOnly=true, errorTransport="json-v1", serverContext="server", serverBuild=Diagnostics.ExpectedModuleBuild, barcodeManager="ok" });
+            string health=Bridge.Json().Serialize(new { module="ТСД_Обмен", build=Diagnostics.ExpectedModuleBuild, probe="test-probe", readOnly=true, errorTransport="json-v1", serverContext="server", serverBuild=Diagnostics.ExpectedModuleBuild, barcodeManager="ok", manualCountSupported=true });
             OneCProtocol.VerifyModule(health,"test-probe");
             try { OneCProtocol.VerifyModule(health,"wrong-probe"); throw new Exception("wrong health probe accepted"); } catch (InvalidDataException) { }
             try { OneCProtocol.VerifyModule(health.Replace(Diagnostics.ExpectedModuleBuild,"old-build"),"test-probe"); throw new Exception("old module accepted"); } catch (InvalidDataException) { }
             try { OneCProtocol.VerifyModule(health.Replace("\"serverContext\":\"server\"", "\"serverContext\":\"external\""),"test-probe"); throw new Exception("external worker accepted"); } catch (InvalidDataException) { }
             try { OneCProtocol.VerifyModule(health.Replace("\"barcodeManager\":\"ok\"", "\"barcodeManager\":\"failed\""),"test-probe"); throw new Exception("missing barcode manager check accepted"); } catch (InvalidDataException) { }
+            try { OneCProtocol.VerifyModule(health.Replace("\"manualCountSupported\":true", "\"manualCountSupported\":false"),"test-probe"); throw new Exception("missing manual capability accepted"); } catch (InvalidDataException) { }
             try { OneCProtocol.Decode("null"); throw new Exception("null accepted"); } catch (InvalidDataException) { }
             try { OneCProtocol.Decode(""); throw new Exception("empty response accepted"); } catch (InvalidDataException) { }
             var portProbe=new TcpListener(IPAddress.Loopback,0); portProbe.Start();
@@ -72,6 +77,8 @@ namespace WarehouseCount {
                 Request(root,"v1/info",null,false,401); Request(root,"v1/info",null,true,200);
                 Request(root,"v1/catalog?after=7",null,true,200); Request(root,"v1/operations/save","{}",true,400);
                 Check(Request(root,"v1/scan","{\"barcode\":\"00123\"}",true,200).Contains("7.25"),"live balance");
+                var manual=Request(root,"v1/scan","{\"contextId\":\"fixture-context\",\"withoutBarcode\":true}",true,200);
+                Check(manual.Contains("manual-proof") && manual.Contains("9.75"), "manual confirmation lost");
                 var serverError=Request(root,"v1/scan","{\"barcode\":\"790920151233\"}",true,409);
                 Check(serverError.Contains("server-error-42") && serverError.Contains(Diagnostics.ExpectedModuleBuild) && serverError.Contains("barcode-write/create-record-manager"), "server diagnostics lost: "+serverError);
                 Request(root,"v1/open","{}",true,409);
@@ -86,6 +93,16 @@ namespace WarehouseCount {
             Check(!savedLog.Contains("test-password-do-not-log"),"password leaked");
             Check(Diagnostics.RequestSummary("{\"password\":\"test-password-do-not-log\",\"barcode\":\"790920151233\"}").Contains("790920151233"),"barcode not logged");
             Check(!Diagnostics.RequestSummary("{\"password\":\"test-password-do-not-log\"}").Contains("password"),"request password leaked");
+            var manualCsv=Encoding.UTF8.GetString(Report.Bytes(Bridge.Json().Serialize(new {
+                dayId=id, warehouse="Склад", rows=new object[] {
+                    new {expected="10", actual="8.5", retailPrice="100", verificationMethod="manual", barcode=""},
+                    new {expected="2", actual="3.25", retailPrice="40", verificationMethod="manual", barcode=""},
+                    new {expected="2", actual="0", retailPrice="", verificationMethod="manual", barcode=""},
+                    new {expected="3", actual="0", retailPrice="100", verificationMethod="manual", barcode="", reason="Нужна проверка движений"}
+                }
+            })));
+            Check(manualCsv.Contains("Недостача;150") && manualCsv.Contains("Излишек;50") && manualCsv.Contains("Сальдо;-100"), "manual rows missing from financial totals: " + manualCsv);
+            Check(manualCsv.Contains("Без штрихкода") && manualCsv.Contains("Нет розничной цены") && manualCsv.Contains("Нужна проверка движений"), "manual audit or warning lost");
             Console.WriteLine("OK: authentication, routes, live scan, conflict, day close, report, shutdown; module build/probe, JSON error transport, source line, log persistence and password redaction.");
         }
     }

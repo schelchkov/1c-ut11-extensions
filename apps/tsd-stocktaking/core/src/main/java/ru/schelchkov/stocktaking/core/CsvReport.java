@@ -18,7 +18,7 @@ public final class CsvReport {
     public static String render(String dayId, List<Row> rows) {
         StringBuilder csv = new StringBuilder("\uFEFFДЕМОНСТРАЦИЯ. Данные 1С не изменялись\r\n");
         csv.append("Дневная часть;").append(text(dayId)).append("\r\n");
-        csv.append("Дата;Сотрудник;Номенклатура;Единица;Штрихкод;По учету;Факт;Разница;Розничная цена;Недостача;Излишек\r\n");
+        csv.append("Дата;Сотрудник;Номенклатура;Единица;Штрихкод;По учету;Факт;Разница;Розничная цена;Недостача;Излишек;Примечание\r\n");
         BigDecimal lossTotal = BigDecimal.ZERO, surplusTotal = BigDecimal.ZERO;
         for (Row row : rows) {
             BigDecimal difference = row.actual.subtract(row.expected);
@@ -28,7 +28,8 @@ public final class CsvReport {
             csv.append(text(row.unit)).append(';').append(text(row.barcode)).append(';');
             csv.append(Quantity.display(row.expected)).append(';').append(Quantity.display(row.actual)).append(';');
             csv.append(Quantity.display(difference)).append(';').append(Quantity.display(money(row.price))).append(';');
-            csv.append(Quantity.display(loss)).append(';').append(Quantity.display(surplus)).append("\r\n");
+            csv.append(Quantity.display(loss)).append(';').append(Quantity.display(surplus)).append(';');
+            csv.append(text(row.barcode == null || row.barcode.isEmpty() ? "Без штрихкода: товар подтверждён вручную" : "")).append("\r\n");
             lossTotal = lossTotal.add(loss); surplusTotal = surplusTotal.add(surplus);
         }
         csv.append("\r\nНедостача в розничных ценах;").append(Quantity.display(lossTotal)).append("\r\n");

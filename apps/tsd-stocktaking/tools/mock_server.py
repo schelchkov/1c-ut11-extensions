@@ -90,7 +90,7 @@ class Fixture:
     def state(self):
         session = self.session()
         result = dict(protocol=1, environment="test", warehouse="Тестовый HTTP-склад", employee="Тестовый сотрудник",
-                      cycleId=session["cycle"], dayId=session["day"], dayClosed=bool(session["closed"]), lastReportDayId=session["last_report"], restartSupported=True)
+                      cycleId=session["cycle"], dayId=session["day"], dayClosed=bool(session["closed"]), lastReportDayId=session["last_report"], restartSupported=True, manualCountSupported=True)
         result["total"] = self.one("SELECT COUNT(*) FROM items")[0]
         result["done"] = self.one("SELECT COUNT(*) FROM entries WHERE cycle=? AND status=1", (session["cycle"],))[0]
         result["deferredCount"] = self.one("SELECT COUNT(*) FROM entries WHERE cycle=? AND status=2", (session["cycle"],))[0]
@@ -114,7 +114,7 @@ class Fixture:
                                      contextId=context["id"], observedAt=now(), demoBarcode=item["barcode"])
         return result
 
-    def context(self, context_id):
+    def context(self, context_id, refresh=False):
         row = self.one("SELECT body FROM contexts WHERE id=?", (context_id,))
         if row is None:
             raise Rejected("Контекст не найден. Откройте товар заново")
@@ -123,6 +123,11 @@ class Fixture:
         entry = self.one("SELECT status FROM entries WHERE cycle=? AND item_id=?", (session["cycle"], item["id"]))
         if session["closed"] or context["cycle"] != session["cycle"] or context["day"] != session["day"]:
             raise Rejected("Дневная часть изменилась")
+        if refresh:
+            if session["active"] != item["id"]:
+                raise Rejected("Позиция изменилась. Откройте товар заново")
+            context.update(expected=item["stock"], version=item["version"], created=time.time())
+            self.db.execute("UPDATE contexts SET body=? WHERE id=?", (json.dumps(context), context_id))
         if item["version"] != context["version"] or time.time() - context["created"] > 1800:
             raise Rejected("Учетный контекст изменился. Нужен повторный пересчет")
         if entry is None or entry[0] == 1:
@@ -130,6 +135,12 @@ class Fixture:
         return context, item
 
     def scan(self, body):
+        if body.get("withoutBarcode") is True:
+            context, item = self.context(body["contextId"], refresh=True)
+            validation = uid()
+            self.db.execute("DELETE FROM validations WHERE context_id=?", (context["id"],))
+            self.db.execute("INSERT INTO validations VALUES(?,?,?,?)", (validation, context["id"], item["id"], ""))
+            return dict(status="match", validationId=validation, barcode="", verificationMethod="manual", expected=context["expected"], observedAt=now())
         context, item = self.context(body["contextId"]); code = body["barcode"].strip()
         if not code or len(code) > 128 or any(ord(c) < 32 for c in code):
             raise Rejected("Некорректный штрихкод", "BARCODE", 400)
@@ -166,7 +177,7 @@ class Fixture:
             context, item = self.context(body["contextId"])
             validation = self.one("SELECT * FROM validations WHERE id=? AND context_id=? AND item_id=?", (body["validationId"], context["id"], item["id"]))
             if validation is None:
-                raise Rejected("Сначала проверьте штрихкод", "SCAN_REQUIRED", 400)
+                raise Rejected("Сначала подтвердите текущий товар: штрихкодом или без него", "SCAN_REQUIRED", 400)
             raw = body["quantity"]
             if not isinstance(raw, str) or not re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,6})?", raw):
                 raise Rejected("Некорректное количество", "QUANTITY", 400)
@@ -230,7 +241,7 @@ class Fixture:
 
     def report(self, day):
         out = io.StringIO(); out.write("\uFEFFТЕСТОВЫЙ СЕРВИС. Данные 1С не изменялись\r\n")
-        writer = csv.writer(out, delimiter=";"); writer.writerow(["Дата", "Товар", "Ед.", "По учету", "Факт", "Разница", "Цена", "Недостача", "Излишки"])
+        writer = csv.writer(out, delimiter=";"); writer.writerow(["Дата", "Товар", "Ед.", "По учету", "Факт", "Разница", "Цена", "Недостача", "Излишки", "Примечание"])
         loss_total = surplus_total = Decimal(0)
         for row in self.db.execute("SELECT c.*,i.name,i.unit FROM counts c JOIN items i ON i.id=c.item_id WHERE c.day=? ORDER BY c.created", (day,)):
             difference = Decimal(row["actual"]) - Decimal(row["expected"])
@@ -239,7 +250,7 @@ class Fixture:
             price = Decimal(row["price"])
             loss = (max(-difference, Decimal(0)) * price).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)
             surplus = (max(difference, Decimal(0)) * price).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)
-            writer.writerow([row["created"], row["name"], row["unit"], row["expected"], row["actual"], str(difference), str(price), str(loss), str(surplus)])
+            writer.writerow([row["created"], row["name"], row["unit"], row["expected"], row["actual"], str(difference), str(price), str(loss), str(surplus), "Без штрихкода: товар подтверждён вручную" if not row["barcode"] else ""])
             loss_total += loss; surplus_total += surplus
         writer.writerow(["Недостача", str(loss_total)]); writer.writerow(["Излишки", str(surplus_total)])
         writer.writerow(["Сальдо", str(surplus_total-loss_total)])

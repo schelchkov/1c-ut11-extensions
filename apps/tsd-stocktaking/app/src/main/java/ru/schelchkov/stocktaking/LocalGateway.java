@@ -85,6 +85,7 @@ final class LocalGateway implements Gateway {
         state.put("protocol", 1).put("environment", "demo").put("warehouse", "Учебный склад").put("employee", "Демо сотрудник");
         state.put("cycleId", cycle()).put("dayId", day()).put("dayClosed", dayClosed());
         state.put("restartSupported", true);
+        state.put("manualCountSupported", true);
         try (Cursor cursor = db().rawQuery("SELECT total,done,deferred FROM cycles WHERE id=?", new String[]{cycle()})) {
             if (!cursor.moveToFirst()) throw new IllegalStateException("Нет текущего круга");
             state.put("total", cursor.getInt(0)).put("done", cursor.getInt(1)).put("deferredCount", cursor.getInt(2));
@@ -167,6 +168,31 @@ final class LocalGateway implements Gateway {
         } finally { db().endTransaction(); }
     }
 
+    @Override public JSONObject confirmWithoutBarcode(String contextId) throws Exception {
+        ensureReady();
+        db().beginTransaction();
+        try {
+            String item;
+            try (Cursor cursor = db().rawQuery("SELECT item_id,cycle_id,day_id FROM contexts WHERE id=?", new String[]{contextId})) {
+                if (!cursor.moveToFirst() || dayClosed() || !cycle().equals(cursor.getString(1)) || !day().equals(cursor.getString(2)))
+                    throw ApiError.conflict("Дневная часть изменилась. Откройте товар заново");
+                item = cursor.getString(0);
+            }
+            if (!item.equals(value("SELECT active_item FROM app_state WHERE id=1", null)))
+                throw ApiError.conflict("Текущая позиция изменилась");
+            db().execSQL("UPDATE contexts SET expected=(SELECT stock FROM items WHERE id=?),version=(SELECT version FROM items WHERE id=?),created_at=? WHERE id=?",
+                new Object[]{item, item, System.currentTimeMillis(), contextId});
+            JSONObject fresh = context(contextId);
+            String proof = uuid();
+            db().execSQL("DELETE FROM validations WHERE context_id=?", new Object[]{contextId});
+            db().execSQL("INSERT INTO validations(id,context_id,code,item_id) VALUES(?,?,'',?)", new Object[]{proof, contextId, item});
+            db().setTransactionSuccessful();
+            return new JSONObject().put("status", "match").put("validationId", proof).put("barcode", "")
+                .put("verificationMethod", "manual").put("verificationReason", "Нет доступного штрихкода")
+                .put("expected", fresh.getString("expected")).put("observedAt", Instant.now().toString());
+        } finally { db().endTransaction(); }
+    }
+
     @Override public JSONObject mutate(String kind, JSONObject request) throws Exception {
         ensureReady();
         String operation = request.getString("operationId");
@@ -199,7 +225,7 @@ final class LocalGateway implements Gateway {
             String itemId = current.getString("itemId");
             if (longValue("SELECT COUNT(*) FROM validations WHERE id=? AND context_id=? AND item_id=?",
                 new String[]{request.getString("validationId"), contextId, itemId}) != 1)
-                throw new ApiError("SCAN_REQUIRED", "Сначала отсканируйте текущий товар", true);
+                throw new ApiError("SCAN_REQUIRED", "Сначала подтвердите текущий товар: штрихкодом или без него", true);
             BigDecimal actual = Quantity.parse(request.getString("quantity"), current.getInt("precision"));
             String barcode = value("SELECT code FROM validations WHERE id=?", new String[]{request.getString("validationId")});
             db().execSQL("INSERT INTO counts(operation_id,cycle_id,day_id,item_id,expected,actual,price,barcode,created_at,applied) SELECT ?,?,?,id,?,?,price,?,?,0 FROM items WHERE id=?",

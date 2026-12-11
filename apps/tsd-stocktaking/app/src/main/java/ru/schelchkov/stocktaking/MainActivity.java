@@ -307,7 +307,7 @@ public final class MainActivity extends Activity {
             articleText.setText(getString(R.string.article_position, detail, current.getInt("seq")));
             stockText.setText(getString(R.string.stock_quantity, Quantity.display(new BigDecimal(current.getString("expected"))), current.getString("unit")));
             quantity.setText(id.equals(draftItem) ? draftText : ""); draftItem = id; draftText = quantity.getText().toString();
-            quantityHint("Сначала штрихкод");
+            quantityHint("Подтвердите товар");
             status("Проверьте товар по наименованию", false);
         }
         controls();
@@ -329,21 +329,9 @@ public final class MainActivity extends Activity {
             if (current == null || !item.equals(current.optString("id")) || !context.equals(current.optString("contextId"))) return;
             String verdict = result.getString("status");
             if ("match".equals(verdict)) {
-                if (result.has("expected")) {
-                    BigDecimal measured = new BigDecimal(result.getString("expected"));
-                    stockText.setText(getString(R.string.stock_quantity, Quantity.display(measured), current.getString("unit")));
-                    current.put("expected", measured.toPlainString());
-                }
-                if (!guard.allow(ticket, result.getString("validationId"))) return;
                 String scanLabel = getString(R.string.barcode_checked, code);
                 if (!result.optString("package").isEmpty()) scanLabel += " · " + result.optString("package");
-                scanText.setText(scanLabel);
-                quantityHint(getString(R.string.quantity_hint, current.getString("unit")));
-                quantity.setEnabled(true); quantity.requestFocus(); quantity.setSelection(quantity.length());
-                quantity.post(() -> {
-                    if (!busy && current != null && guard.phase() == FlowGuard.Phase.READY) quantity.requestFocus();
-                });
-                status("Введите фактическое количество и нажмите Enter", false);
+                allowCount(ticket, result, scanLabel);
             } else if ("unknown".equals(verdict)) {
                 guard.deny(ticket);
                 show(new AlertDialog.Builder(this).setTitle("Новый штрихкод")
@@ -360,6 +348,52 @@ public final class MainActivity extends Activity {
                     .setPositiveButton("Понятно", null));
             }
         });
+    }
+    private void allowCount(FlowGuard.Ticket ticket, JSONObject result, String label) throws Exception {
+        if (result.has("expected")) {
+            BigDecimal measured = new BigDecimal(result.getString("expected"));
+            stockText.setText(getString(R.string.stock_quantity, Quantity.display(measured), current.getString("unit")));
+            current.put("expected", measured.toPlainString());
+        }
+        if (!guard.allow(ticket, result.getString("validationId"))) return;
+        scanText.setText(label);
+        quantityHint(getString(R.string.quantity_hint, current.getString("unit")));
+        quantity.setEnabled(true); quantity.requestFocus(); quantity.setSelection(quantity.length());
+        quantity.post(() -> {
+            if (!busy && current != null && guard.phase() == FlowGuard.Phase.READY) quantity.requestFocus();
+        });
+        status("Введите фактическое количество и нажмите Enter", false);
+    }
+    private void confirmWithoutBarcode() {
+        if (busy || unconfirmed != null || current == null) return;
+        if (!quantity.getText().toString().isEmpty()) { status("Сначала сохраните или очистите введённый факт", true); return; }
+        String context = current.optString("contextId"), item = current.optString("id");
+        Gateway target = gateway;
+        if (!target.demo() && (state == null || !state.optBoolean("manualCountSupported"))) {
+            show(new AlertDialog.Builder(this).setTitle("Нужно обновить модуль 1С")
+                .setMessage("Для ввода без штрихкода обновите модуль ТСД_Обмен и Windows bridge из комплекта 1.0.2. Товар пока можно отложить.")
+                .setNegativeButton("Отложить", (d, which) -> { dialog = null; mutate("defer", object("contextId", context, "reason", "Нет доступного штрихкода")); })
+                .setPositiveButton("Понятно", null)); return;
+        }
+        show(new AlertDialog.Builder(this).setTitle("Пересчёт без штрихкода")
+            .setMessage(current.optString("name")
+                + "\n" + articleText.getText() + "\nЕдиница: " + current.optString("unit")
+                + "\n\nСверьте название и артикул. Факт войдёт в корректировку и акт с пометкой «Без штрихкода».")
+            .setNeutralButton("Отмена", null)
+            .setNegativeButton("Отложить", (d, which) -> { dialog = null; mutate("defer", object("contextId", context, "reason", "Нет доступного штрихкода")); })
+            .setPositiveButton("Подтвердить", (d, which) -> {
+                dialog = null;
+                if (busy || unconfirmed != null || gateway != target || current == null
+                        || !context.equals(current.optString("contextId")) || !item.equals(current.optString("id"))) return;
+                if (guard.phase() != FlowGuard.Phase.SCAN && guard.phase() != FlowGuard.Phase.READY) return;
+                FlowGuard.Ticket ticket = guard.scan();
+                task("Подтверждение товара без штрихкода…", () -> target.confirmWithoutBarcode(context), result -> {
+                    if (!guard.matches(ticket) || current == null || !item.equals(current.optString("id")) || !context.equals(current.optString("contextId"))) return;
+                    if (result == null || !"match".equals(result.optString("status")) || !"manual".equals(result.optString("verificationMethod")))
+                        throw new IllegalStateException("Сервис не подтвердил ввод без штрихкода");
+                    allowCount(ticket, result, "✓ Без штрихкода — товар подтверждён");
+                });
+            }));
     }
     private void primary() {
         if (busy) return;
@@ -406,9 +440,11 @@ public final class MainActivity extends Activity {
                 .setMessage("Сохраните факт или очистите поле, прежде чем откладывать позицию.").setPositiveButton("Понятно", null)); return;
         }
         String[] reasons = {"Товар не найден", "Нет доступного штрихкода", "Нужна отдельная проверка"};
-        show(new AlertDialog.Builder(this).setTitle("Отложить без изменения остатка")
+        show(new AlertDialog.Builder(this).setTitle("Что делать с товаром?")
             .setItems(reasons, (d, which) -> {
-                dialog = null; mutate("defer", object("contextId", current.optString("contextId"), "reason", reasons[which]));
+                dialog = null;
+                if (which == 1) confirmWithoutBarcode();
+                else mutate("defer", object("contextId", current.optString("contextId"), "reason", reasons[which]));
             }).setNegativeButton("Отмена", null));
     }
     private void finishDayOrExport() {
@@ -446,8 +482,8 @@ public final class MainActivity extends Activity {
     private void showMenu() {
         if (busy) return;
         String[] entries = gateway.demo()
-            ? new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Начать ревизию сначала", "Учебный приход +1 (проверка конфликта)", "О приложении"}
-            : new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Начать ревизию сначала", "Учебный режим", "О приложении"};
+            ? new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Начать ревизию сначала", "Ввести факт без штрихкода", "Учебный приход +1 (проверка конфликта)", "О приложении"}
+            : new String[]{"Отложенные позиции", "Сохранить последний акт CSV", "Настройка сканера", "Подключение к компьютеру", "Начать ревизию сначала", "Ввести факт без штрихкода", "Учебный режим", "О приложении"};
         show(new AlertDialog.Builder(this).setTitle("Ревизия склада").setItems(entries, (d, which) -> {
             dialog = null;
             switch (which) {
@@ -456,7 +492,8 @@ public final class MainActivity extends Activity {
                 case 2: scannerSettings(); break;
                 case 3: connectionSettings(); break;
                 case 4: confirmRestart(); break;
-                case 5:
+                case 5: confirmWithoutBarcode(); break;
+                case 6:
                     if (gateway.demo()) simulateReceipt();
                     else connect(new LocalGateway(this));
                     break;

@@ -6,8 +6,8 @@ using System.Text;
 
 namespace WarehouseCount {
     internal static class Diagnostics {
-        internal const string Version = "0.2.6-dev";
-        internal const string ExpectedModuleBuild = "2026-12-10-bg-02";
+        internal const string Version = "0.2.7-dev";
+        internal const string ExpectedModuleBuild = "2026-12-11-manual-01";
         private static readonly object gate = new object();
         private static readonly List<string> secrets = new List<string>();
         internal static string FilePath { get; private set; }
@@ -59,7 +59,7 @@ namespace WarehouseCount {
             try {
                 var data = Bridge.Json().Deserialize<Dictionary<string, object>>(body);
                 var safe = new Dictionary<string, object>();
-                foreach (string key in new[] {"barcode", "bindUnknown", "itemId", "contextId", "operationId", "dayId", "actual"}) {
+                foreach (string key in new[] {"barcode", "bindUnknown", "withoutBarcode", "itemId", "contextId", "operationId", "dayId", "actual"}) {
                     object value;
                     if (data != null && data.TryGetValue(key, out value)) safe[key] = value;
                 }
@@ -101,7 +101,7 @@ namespace WarehouseCount {
 
         internal static void VerifyModule(string response, string probe) {
             var data = Bridge.Json().Deserialize<Dictionary<string, object>>(Decode(response));
-            object build, echo, transport, module, readOnly, serverContext, serverBuild, barcodeManager;
+            object build, echo, transport, module, readOnly, serverContext, serverBuild, barcodeManager, manualSupported;
             if (!data.TryGetValue("build", out build) || Convert.ToString(build) != Diagnostics.ExpectedModuleBuild
                 || !data.TryGetValue("probe", out echo) || Convert.ToString(echo) != probe
                 || !data.TryGetValue("errorTransport", out transport) || Convert.ToString(transport) != "json-v1"
@@ -113,6 +113,8 @@ namespace WarehouseCount {
                 throw new InvalidDataException("Модуль 1С актуален, но серверное фоновое задание не подтвердило выполнение. Ответ: " + response);
             if (!data.TryGetValue("barcodeManager", out barcodeManager) || Convert.ToString(barcodeManager) != "ok")
                 throw new InvalidDataException("Серверное задание не подтвердило создание менеджера штрихкодов без записи. Ответ: " + response);
+            if (!data.TryGetValue("manualCountSupported", out manualSupported) || !(manualSupported is bool) || !(bool)manualSupported)
+                throw new InvalidDataException("Модуль 1С не подтвердил поддержку пересчёта без штрихкода.");
         }
     }
 }

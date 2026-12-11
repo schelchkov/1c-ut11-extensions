@@ -28,7 +28,7 @@ public final class FlowGuard {
     }
     public boolean allow(Ticket ticket, String validationId) {
         if (!matches(ticket) || phase != Phase.VALIDATING) return false;
-        if (validationId == null || validationId.isEmpty()) throw new IllegalArgumentException("Нет подтверждения сканирования");
+        if (validationId == null || validationId.isEmpty()) throw new IllegalArgumentException("Нет подтверждения товара");
         proof = validationId; phase = Phase.READY; return true;
     }
     public boolean deny(Ticket ticket) {
@@ -37,7 +37,7 @@ public final class FlowGuard {
     }
     public Ticket save() {
         if (phase != Phase.READY || proof.isEmpty())
-            throw new IllegalStateException("Сначала отсканируйте текущий товар");
+            throw new IllegalStateException("Сначала подтвердите текущий товар");
         phase = Phase.SAVING; return ticket();
     }
     public boolean saveFailed(Ticket ticket) {

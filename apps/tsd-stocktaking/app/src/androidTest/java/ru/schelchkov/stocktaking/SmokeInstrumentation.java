@@ -25,6 +25,7 @@ public final class SmokeInstrumentation extends Instrumentation {
                 testHttpAddresses();
                 localScenario();
                 restartScenario();
+                manualCountScenario();
                 rollingPhotoScenario();
                 if (arguments != null && arguments.containsKey("bridgeBase")) bridgeScenario(arguments.getString("bridgeBase"));
                 if (arguments != null && arguments.containsKey("testBase")) networkScenario(arguments.getString("testBase"));
@@ -241,6 +242,8 @@ public final class SmokeInstrumentation extends Instrumentation {
         String day = bridge.state().getString("dayId");
         JSONObject scan = bridge.scan("fixture-context", "00123", false);
         check("7.25".equals(scan.getString("expected")), "Остаток через программу Windows");
+        JSONObject manual = bridge.confirmWithoutBarcode("fixture-context");
+        check("9.75".equals(manual.getString("expected")) && "manual".equals(manual.getString("verificationMethod")), "Ручное подтверждение через программу Windows");
         JSONObject closed = bridge.mutate("close-day", request().put("dayId", day));
         check(closed.getJSONArray("documents").length() == 1, "Ответ на завершение дня через программу Windows");
         check(bridge.report(day).contains("Недостача;150"), "Проверка суммы акта через программу Windows");
@@ -292,6 +295,51 @@ public final class SmokeInstrumentation extends Instrumentation {
         check(stock.equals(g.open(second.getString("id")).getJSONObject("current").getString("expected")), "Закрытие нового дня не применяет старые факты");
     }
 
+    private void manualCountScenario() throws Exception {
+        Context context = getTargetContext(); String database = "instrumentation-manual-v1.db";
+        context.deleteDatabase(database);
+        Gateway g = new LocalGateway(context, database, 8);
+        JSONObject initial = g.state(), first = initial.getJSONObject("current");
+        JSONObject barcodeProof = match(g, first);
+        g.mutate("demo-receipt", request().put("itemId", first.getString("id")));
+        JSONObject manual = g.confirmWithoutBarcode(first.getString("contextId"));
+        check("manual".equals(manual.getString("verificationMethod")) && manual.getString("barcode").isEmpty(), "Ручное подтверждение без фиктивного кода");
+        check("1".equals(manual.getString("expected")), "Остаток обновлён при ручном подтверждении");
+        rejects("SCAN_REQUIRED", () -> g.mutate("save", saveRequest(first, barcodeProof.getString("validationId"), "2")));
+        JSONObject saved = saveRequest(first, manual.getString("validationId"), "2.375");
+        check(g.mutate("save", saved).getJSONObject("state").getInt("done") == 1, "Ручной дробный факт сохранён");
+        check(g.mutate("save", saved).optBoolean("duplicate"), "Повтор ручного факта идемпотентен");
+        g.mutate("demo-receipt", request().put("itemId", first.getString("id")));
+        JSONObject second = g.state().getJSONObject("current");
+        JSONObject proof = g.confirmWithoutBarcode(second.getString("contextId"));
+        rejects("SCAN_REQUIRED", () -> g.mutate("save", saveRequest(second, "wrong-proof", "0")));
+        g.mutate("save", saveRequest(second, proof.getString("validationId"), "0"));
+        JSONObject third = g.state().getJSONObject("current");
+        g.mutate("defer", request().put("contextId", third.getString("contextId")).put("reason", "Нет доступного штрихкода"));
+        JSONObject reopened = g.open(third.getString("id")).getJSONObject("current");
+        g.mutate("save", saveRequest(reopened, g.confirmWithoutBarcode(reopened.getString("contextId")).getString("validationId"), reopened.getString("expected")));
+        check(g.state().getInt("deferredCount") == 0, "Ручной пересчёт снимает позицию с отложенных");
+        JSONObject fourth = g.state().getJSONObject("current");
+        JSONObject fourthProof = g.confirmWithoutBarcode(fourth.getString("contextId"));
+        g.mutate("demo-receipt", request().put("itemId", fourth.getString("id")));
+        rejects("CONFLICT", () -> g.mutate("save", saveRequest(fourth, fourthProof.getString("validationId"), "0")));
+        check(g.state().getInt("done") == 3, "Движение после ручного подтверждения блокирует сохранение");
+        JSONObject beforeClose = g.state();
+        g.mutate("close-day", request().put("dayId", beforeClose.getString("dayId")));
+        String report = g.report(beforeClose.getString("dayId"));
+        check(report.contains("Без штрихкода") && report.contains("Излишки в розничных ценах;138,19"), "Ручное расхождение включено в акт и итог");
+        g.mutate("continue-day", request().put("dayId", beforeClose.getString("dayId")));
+        // Уже сохранённые позиции открываем SQL-проверкой: корректировка должна
+        // добавить разницу к текущему остатку, сохранив последующий приход.
+        try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.openDatabase(context.getDatabasePath(database).getPath(), null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+             android.database.Cursor c = db.rawQuery("SELECT stock FROM items WHERE id=?", new String[]{first.getString("id")})) {
+            check(c.moveToFirst() && "3.375".equals(c.getString(0)), "Корректировка учла ручной факт и последующий приход");
+            try (android.database.Cursor n = db.rawQuery("SELECT COUNT(*) FROM barcodes", null)) {
+                check(n.moveToFirst() && n.getInt(0) == 8, "Ручной ввод не создаёт штрихкодов");
+            }
+        }
+    }
+
     private void rollingPhotoScenario() throws Exception {
         java.util.Set<String> downloaded = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
         java.util.concurrent.atomic.AtomicInteger catalogCalls = new java.util.concurrent.atomic.AtomicInteger();
@@ -300,6 +348,7 @@ public final class SmokeInstrumentation extends Instrumentation {
             public JSONObject state() { throw new UnsupportedOperationException(); }
             public JSONObject open(String id) { throw new UnsupportedOperationException(); }
             public JSONObject scan(String id, String code, boolean bind) { throw new UnsupportedOperationException(); }
+            public JSONObject confirmWithoutBarcode(String id) { throw new UnsupportedOperationException(); }
             public JSONObject mutate(String kind, JSONObject body) { throw new UnsupportedOperationException(); }
             public org.json.JSONArray catalog(int after, int limit) throws Exception {
                 catalogCalls.incrementAndGet(); org.json.JSONArray page = new org.json.JSONArray();
