@@ -242,6 +242,8 @@ public final class SmokeInstrumentation extends Instrumentation {
         String day = bridge.state().getString("dayId");
         JSONObject scan = bridge.scan("fixture-context", "00123", false);
         check("7.25".equals(scan.getString("expected")), "Остаток через программу Windows");
+        check("unknown".equals(bridge.scan("fixture-context", "new-code", false).getString("status")), "Неизвестный физический штрихкод проходит обычную проверку");
+        check("new-proof".equals(bridge.scan("fixture-context", "new-code", true).getString("validationId")), "Подтверждённое добавление передаёт withoutBarcode=false");
         JSONObject manual = bridge.confirmWithoutBarcode("fixture-context");
         check("9.75".equals(manual.getString("expected")) && "manual".equals(manual.getString("verificationMethod")), "Ручное подтверждение через программу Windows");
         JSONObject closed = bridge.mutate("close-day", request().put("dayId", day));

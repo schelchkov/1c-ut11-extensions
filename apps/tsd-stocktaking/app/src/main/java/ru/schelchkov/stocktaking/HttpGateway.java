@@ -49,7 +49,9 @@ final class HttpGateway implements Gateway {
     @Override public JSONObject state() throws Exception { check(); return json("GET", "/v1/state", null); }
     @Override public JSONObject open(String itemId) throws Exception { check(); return json("POST", "/v1/open", new JSONObject().put("itemId", itemId)); }
     @Override public JSONObject scan(String contextId, String barcode, boolean bindUnknown) throws Exception {
-        check(); return json("POST", "/v1/scan", new JSONObject().put("contextId", contextId).put("barcode", barcode).put("bindUnknown", bindUnknown));
+        // Явное false нужно также для совместимости с модулем manual-01,
+        // который ошибочно отклонял запрос при отсутствии withoutBarcode.
+        check(); return json("POST", "/v1/scan", new JSONObject().put("contextId", contextId).put("barcode", barcode).put("bindUnknown", bindUnknown).put("withoutBarcode", false));
     }
     @Override public JSONObject confirmWithoutBarcode(String contextId) throws Exception {
         check(); return json("POST", "/v1/scan", new JSONObject().put("contextId", contextId).put("withoutBarcode", true));

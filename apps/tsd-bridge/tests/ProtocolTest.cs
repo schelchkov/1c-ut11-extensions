@@ -9,6 +9,7 @@ namespace WarehouseCount {
     internal static class ProtocolTest {
         static void Check(bool ok,string message) { if (!ok) throw new Exception(message); }
         static readonly string id=Guid.NewGuid().ToString();
+        static bool legacyScanMode;
         static string backend(string route,string request,string warehouse,string price) {
             Check(warehouse=="warehouse" && price=="price","Wrong backend identifiers");
             var obj=Bridge.Json().Deserialize<Dictionary<string,object>>(request);
@@ -16,9 +17,15 @@ namespace WarehouseCount {
                 case "state": return "{\"dayId\":\""+id+"\",\"warehouse\":\"Тестовый склад\"}";
                 case "catalog": Check((int)obj["after"]==7,"page"); return "{\"items\":[]}";
                 case "scan":
+                    // Стенд воспроизводит строгую проверку развёрнутого manual-01.
+                    if (legacyScanMode) Check(obj.ContainsKey("withoutBarcode") && obj["withoutBarcode"] is bool, "Некорректный способ подтверждения товара");
                     if (obj.ContainsKey("withoutBarcode") && (bool)obj["withoutBarcode"]) {
                         Check(!obj.ContainsKey("barcode"), "No fake barcode for manual count");
                         return "{\"status\":\"match\",\"verificationMethod\":\"manual\",\"barcode\":\"\",\"validationId\":\"manual-proof\",\"expected\":\"9.75\"}";
+                    }
+                    if ((string)obj["barcode"]=="new-code") {
+                        Check(obj.ContainsKey("withoutBarcode") && !(bool)obj["withoutBarcode"], "New barcode must use ordinary scanning");
+                        return (bool)obj["bindUnknown"] ? "{\"status\":\"match\",\"validationId\":\"new-proof\",\"expected\":\"7.25\"}" : "{\"status\":\"unknown\"}";
                     }
                     if ((string)obj["barcode"]=="790920151233") return OneCProtocol.Decode(Bridge.Json().Serialize(new {
                         __tsdError=true, moduleBuild=Diagnostics.ExpectedModuleBuild, requestId="server-error-42", route="scan",
@@ -51,6 +58,7 @@ namespace WarehouseCount {
         }
         public static void Main(string[] args) {
             if (args.Length==1 && args[0]=="--android") {
+                legacyScanMode = true;
                 using (var host = new Bridge("http://127.0.0.1:18876/test/","terminalpass","warehouse","price","selected",backend,Console.WriteLine)) {
                     host.Start(); host.Serve();
                 }
