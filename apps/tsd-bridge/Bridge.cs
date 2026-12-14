@@ -145,7 +145,10 @@ namespace WarehouseCount {
         private readonly string warehouse, price, organization, root;
         private readonly Action<string> log;
         private readonly HashSet<string> updates = new HashSet<string>{"save","defer","close-day","continue-day","new-cycle"};
-        internal Bridge(string prefix, string password, string warehouse, string price, string organization, Exchange call, Action<string> log) {
+        private readonly string expense, income, surplusPrice;
+        internal Bridge(string prefix, string password, string warehouse, string price, string organization, Exchange call, Action<string> log,
+                        string expense="", string income="", string surplusPrice="") {
+            this.expense=expense; this.income=income; this.surplusPrice=surplusPrice;
             this.call = call; this.warehouse = warehouse; this.price = price; this.organization = organization; this.log = log;
             credentials = Encoding.UTF8.GetBytes("tsd:" + password);
             root = new Uri(prefix).AbsolutePath + "v1/";
@@ -173,9 +176,15 @@ namespace WarehouseCount {
                     int status = ex is InvalidDataException ? 400 : marker >= 0 ? 409 : 503;
                     if (marker >= 0) message = message.Substring(marker + 5).Trim();
                     Diagnostics.Write("http.error " + ctx.Request.HttpMethod + " " + ctx.Request.Url.AbsolutePath + Environment.NewLine + Diagnostics.Describe(ex));
+                    int actMarker = message.IndexOf("[ACT] ", StringComparison.Ordinal);
+                    bool actError = ex is OneCModuleException && actMarker >= 0 && ctx.Request.Url.AbsolutePath.EndsWith("/operations/close-day");
+                    if (actError) {
+                        status = 422;
+                        message = "День не закрыт. " + message.Substring(actMarker + 6).Trim();
+                    }
                     message = Diagnostics.Redact(message);
                     log(message);
-                    try { Error(ctx,status,status == 409 ? "CONFLICT" : "REQUEST",message); }
+                    try { Error(ctx,status,actError ? "ACT_FIELDS" : status == 409 ? "CONFLICT" : "REQUEST",message); }
                     catch (IOException) { }
                     catch (HttpListenerException) { }
                     catch (ObjectDisposedException) { }
@@ -227,7 +236,13 @@ namespace WarehouseCount {
                     if (!data.TryGetValue("operationId",out operation)) throw new InvalidDataException("Нет идентификатора операции.");
                     ValidId(operation as string);
                 }
-                if (route == "close-day") data["organization"] = organization;
+                if (route == "close-day") {
+                    data["organization"] = organization;
+                    data.Remove("expense"); data.Remove("income"); data.Remove("surplusPrice");
+                    if (!String.IsNullOrEmpty(expense)) data["expense"] = ValidId(expense);
+                    if (!String.IsNullOrEmpty(income)) data["income"] = ValidId(income);
+                    if (!String.IsNullOrEmpty(surplusPrice)) data["surplusPrice"] = ValidId(surplusPrice);
+                }
             } else { Error(ctx,405,"METHOD","Метод не поддерживается."); return; }
             string response = call(route,Json().Serialize(data),warehouse,price);
             if (route == "close-day") {

@@ -25,6 +25,8 @@ namespace WarehouseCount {
         public Choice[] warehouses { get; set; }
         public Choice[] prices { get; set; }
         public Choice[] organizations { get; set; }
+        public Choice[] expenses { get; set; }
+        public Choice[] incomes { get; set; }
     }
     internal sealed class BaseEntry {
         public string Name, Cluster, Database;
@@ -54,6 +56,7 @@ namespace WarehouseCount {
         public string WarehouseId = "";
         public string OrganizationId = "";
         public string PriceId = "";
+        public string ActScope="", Expense="", Income="", SurplusPrice="";
     }
 
     internal static class SettingsStore {
@@ -70,7 +73,8 @@ namespace WarehouseCount {
                     Cluster = Text(stored, "cluster"), Database = Text(stored, "database"),
                     Login = Text(stored, "login"), Token = Text(stored, "token"), Ip = Text(stored, "ip"),
                     BaseName = Text(stored, "baseName"), WarehouseId = Text(stored, "warehouseId"),
-                    OrganizationId = Text(stored, "organizationId"), PriceId = Text(stored, "priceId")
+                    OrganizationId = Text(stored, "organizationId"), PriceId = Text(stored, "priceId"),
+                    ActScope=Text(stored,"actScope"), Expense=Text(stored,"expense"), Income=Text(stored,"income"), SurplusPrice=Text(stored,"surplusPrice")
                 };
                 string protectedPassword = Text(stored, "password");
                 if (protectedPassword.Length > 0) {
@@ -96,7 +100,8 @@ namespace WarehouseCount {
                     ["login"] = value.Login ?? "", ["password"] = password, ["token"] = value.Token ?? "",
                     ["ip"] = value.Ip ?? "", ["baseName"] = value.BaseName ?? "",
                     ["warehouseId"] = value.WarehouseId ?? "", ["organizationId"] = value.OrganizationId ?? "",
-                    ["priceId"] = value.PriceId ?? ""
+                    ["priceId"] = value.PriceId ?? "", ["actScope"]=value.ActScope,
+                    ["expense"]=value.Expense, ["income"]=value.Income, ["surplusPrice"]=value.SurplusPrice
                 };
                 File.WriteAllText(FilePath, Bridge.Json().Serialize(payload), Encoding.UTF8);
             } catch (Exception) { }
@@ -117,6 +122,8 @@ namespace WarehouseCount {
         readonly Button verify=new Button(), openLog=new Button();
         readonly Label moduleStatus=new Label();
         readonly BridgeSettings settings;
+        readonly ComboBox expense=ListBox(), income=ListBox(), surplusPrice=ListBox();
+        bool loadingActs;
         volatile Bridge server;
         bool running;
         private static ComboBox ListBox() { return new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList }; }
@@ -134,6 +141,8 @@ namespace WarehouseCount {
             verify.Text="Проверить модуль 1С"; verify.AutoSize=true; Add(grid,"",verify);
             moduleStatus.Text="Ещё не проверен"; moduleStatus.AutoSize=true; Add(grid,"Модуль 1С",moduleStatus);
             Add(grid,"Склад",warehouse); Add(grid,"Организация",org); Add(grid,"Розничный вид цены",price);
+            Add(grid,"Расходы недостач",expense); Add(grid,"Доходы излишков",income);
+            Add(grid,"Вид цены излишков",surplusPrice);
             Add(grid,"IP компьютера",ip); Add(grid,"Пароль ТСД",token);
             var buttons=new FlowLayoutPanel { AutoSize=true }; start.Text="Запустить"; stop.Text="Остановить";
             buttons.Controls.Add(start); buttons.Controls.Add(stop); Add(grid,"Обмен с ТСД",buttons);
@@ -160,6 +169,13 @@ namespace WarehouseCount {
             foreach (var field in new[]{token}) field.TextChanged+=(s,e)=>SaveSettings();
             foreach (var combo in new[]{warehouse,org,price,ip}) combo.SelectedIndexChanged+=(s,e)=>SaveSettings();
             bases.SelectedIndexChanged+=(s,e)=>SaveSettings();
+            foreach(var combo in new[]{warehouse,org}) combo.SelectedIndexChanged+=(s,e)=>RestoreActs();
+            foreach(var combo in new[]{expense,income,surplusPrice}) combo.SelectedIndexChanged+=(s,e)=>{
+                if(loadingActs || ActScope()=="") return;
+                settings.ActScope=ActScope(); settings.Expense=SelectedId(expense);
+                settings.Income=SelectedId(income); settings.SurplusPrice=SelectedId(surplusPrice);
+                SaveSettings();
+            };
             read.Click+=(s,e)=>LoadOptions(); start.Click+=(s,e)=>Start(); stop.Click+=(s,e)=>{var current=server; if (current!=null) current.Dispose();};
             verify.Click+=(s,e)=>Run(c=>{});
             openLog.Click+=(s,e)=>{
@@ -196,10 +212,35 @@ namespace WarehouseCount {
             settings.PriceId=price.SelectedItem is Choice ? ((Choice)price.SelectedItem).id : settings.PriceId;
             SettingsStore.Save(settings);
         }
-        private void ClearOptions() { foreach(var list in new[]{warehouse,org,price}) list.Items.Clear(); start.Enabled=false; url.Clear(); moduleStatus.Text="Ещё не проверен"; }
+        private static string SelectedId(ComboBox box) {
+            var choice=box.SelectedItem as Choice; return choice==null ? "" : choice.id;
+        }
+        private string ActScope() {
+            if(SelectedId(warehouse)=="" || SelectedId(org)=="") return "";
+            return Bridge.Instance(cluster.Text.Trim(),database.Text.Trim(),SelectedId(warehouse),"acts",SelectedId(org));
+        }
+        private void RestoreActs() {
+            if(loadingActs || expense.Items.Count==0) return;
+            loadingActs=true;
+            try {
+                expense.SelectedIndex=income.SelectedIndex=surplusPrice.SelectedIndex=0;
+                if(ActScope()!="" && settings.ActScope==ActScope()) {
+                    SelectChoice(expense,settings.Expense); SelectChoice(income,settings.Income); SelectChoice(surplusPrice,settings.SurplusPrice);
+                }
+            } finally { loadingActs=false; }
+        }
+        private static void FillAct(ComboBox box, Choice[] values) {
+            Fill(box,values); box.Items.Insert(0,new Choice {id="",name="По настройкам УТ"}); box.SelectedIndex=0;
+        }
+        private void ClearOptions() {
+            loadingActs=true;
+            try { foreach(var list in new[]{warehouse,org,price,expense,income,surplusPrice}) list.Items.Clear(); }
+            finally { loadingActs=false; }
+            start.Enabled=false; url.Clear(); moduleStatus.Text="Ещё не проверен";
+        }
         private void State(bool busy) {
             running=busy;
-            foreach(Control c in new Control[]{cluster,database,login,pass,bases,warehouse,org,price,ip,token,read,verify}) c.Enabled=!busy;
+            foreach(Control c in new Control[]{cluster,database,login,pass,bases,warehouse,org,price,expense,income,surplusPrice,ip,token,read,verify}) c.Enabled=!busy;
             start.Enabled=!busy && warehouse.Items.Count>0 && org.Items.Count>0 && price.Items.Count>0;
             qr.Enabled=!busy && !string.IsNullOrEmpty(url.Text);
             stop.Enabled=busy && server!=null;
@@ -257,7 +298,11 @@ namespace WarehouseCount {
                 var opts=Bridge.Json().Deserialize<Options>(c.Call("settings","{}","",""));
                 Ui(()=>{Fill(warehouse,opts.warehouses);Fill(org,opts.organizations);Fill(price,opts.prices);
                     SelectChoice(warehouse,settings.WarehouseId); SelectChoice(org,settings.OrganizationId); SelectChoice(price,settings.PriceId);
-                    Log("Списки получены. Выберите склад, организацию и вид розничной цены."); SaveSettings();});
+                    loadingActs=true;
+                    try { FillAct(expense,opts.expenses); FillAct(income,opts.incomes); FillAct(surplusPrice,opts.prices); }
+                    finally { loadingActs=false; }
+                    RestoreActs();
+                    Log("Проверьте склад, организацию, статьи недостач и излишков и вид цены оприходования."); SaveSettings();});
             });
         }
         private void Start() {
@@ -265,11 +310,12 @@ namespace WarehouseCount {
             if(w==null || o==null || p==null || ip.SelectedItem==null) {Log("Выберите склад, организацию, вид цены и IP.");return;}
             SaveSettings();
             var secret=token.Text;
+            string lossId=SelectedId(expense), gainId=SelectedId(income), valuationId=SelectedId(surplusPrice);
             if(secret.Length<8 || secret.Contains(":")) {Log("Задайте пароль ТСД длиной от 8 символов без двоеточия.");return;}
             string prefix="http://"+ip.SelectedItem+":8765/"+Bridge.Instance(cluster.Text.Trim(),database.Text.Trim(),w.id,p.id,o.id)+"/";
             if(MessageBox.Show("При завершении дня программа проведет документы в базе «"+database.Text+"» по складу «"+w.name+"» и организации «"+o.name+"». Запустить обмен на тестовой копии?","Запуск ревизии",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes) return;
             Run(c=>{
-                using(var bridge=new Bridge(prefix,secret,w.id,p.id,o.id,c.Call,msg=>Ui(()=>Log(msg)))) {
+                using(var bridge=new Bridge(prefix,secret,w.id,p.id,o.id,c.Call,msg=>Ui(()=>Log(msg)),lossId,gainId,valuationId)) {
                     try { bridge.Start(); } catch(HttpListenerException ex) {
                         if(ex.ErrorCode!=5) throw;
                         Ui(()=>Reserve(prefix)); return;

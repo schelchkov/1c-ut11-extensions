@@ -9,6 +9,7 @@ namespace WarehouseCount {
     internal static class ProtocolTest {
         static void Check(bool ok,string message) { if (!ok) throw new Exception(message); }
         static readonly string id=Guid.NewGuid().ToString();
+        static readonly string expense=Guid.NewGuid().ToString(), income=Guid.NewGuid().ToString(), valuation=Guid.NewGuid().ToString();
         static bool legacyScanMode;
         static string backend(string route,string request,string warehouse,string price) {
             Check(warehouse=="warehouse" && price=="price","Wrong backend identifiers");
@@ -33,7 +34,14 @@ namespace WarehouseCount {
                         details="ТСД_Обмен.Модуль(419): Обработчик события не найден. subscription=ЗарегистрироватьИзмененияДляАвтономногоРежимаРегистры"
                     }));
                     Check((string)obj["barcode"]=="00123","barcode"); return "{\"status\":\"match\",\"expected\":\"7.25\"}";
-                case "close-day": Check((string)obj["organization"]=="selected","organization spoofed"); return "{\"documents\":[\"Пересчет 1\"],\"state\":{}}";
+                case "close-day":
+                    Check((string)obj["organization"]=="selected","organization spoofed");
+                    if (!legacyScanMode) Check((string)obj["expense"]==expense && (string)obj["income"]==income && (string)obj["surplusPrice"]==valuation,"act settings lost or spoofed");
+                    if (obj.ContainsKey("testReject")) return OneCProtocol.Decode(Bridge.Json().Serialize(new {
+                        __tsdError=true, moduleBuild=Diagnostics.ExpectedModuleBuild, requestId="act-42",
+                        message="ТСД: этап operation: Модуль(916): [ACT] Списание недостач. Не заполнена статья расходов.", details="act error"
+                    }));
+                    return "{\"documents\":[\"Пересчет 1\"],\"state\":{}}";
                 case "report":
                     Check((string)obj["id"]==id,"wrong report");
                     return "{\"dayId\":\""+id+"\",\"warehouse\":\"Склад\",\"rows\":[{\"savedAt\":\"2026-12-08\",\"employee\":\"Сотрудник\",\"name\":\"Товар\",\"barcode\":\"00123\",\"expected\":\"10\",\"actual\":\"8.5\",\"retailPrice\":\"100.00\"},{\"expected\":\"2\",\"actual\":\"3\",\"retailPrice\":\"\"}]}";
@@ -80,7 +88,7 @@ namespace WarehouseCount {
             var portProbe=new TcpListener(IPAddress.Loopback,0); portProbe.Start();
             int port=((IPEndPoint)portProbe.LocalEndpoint).Port; portProbe.Stop();
             string root="http://127.0.0.1:"+port+"/test/";
-            using(var bridge=new Bridge(root,"terminalpass","warehouse","price","selected",backend,Console.WriteLine)) {
+            using(var bridge=new Bridge(root,"terminalpass","warehouse","price","selected",backend,Console.WriteLine,expense,income,valuation)) {
                 bridge.Start(); var loop=new Thread(bridge.Serve);loop.IsBackground=true;loop.Start();
                 Request(root,"v1/info",null,false,401); Request(root,"v1/info",null,true,200);
                 Request(root,"v1/catalog?after=7",null,true,200); Request(root,"v1/operations/save","{}",true,400);
@@ -90,7 +98,9 @@ namespace WarehouseCount {
                 var serverError=Request(root,"v1/scan","{\"barcode\":\"790920151233\"}",true,409);
                 Check(serverError.Contains("server-error-42") && serverError.Contains(Diagnostics.ExpectedModuleBuild) && serverError.Contains("barcode-write/create-record-manager"), "server diagnostics lost: "+serverError);
                 Request(root,"v1/open","{}",true,409);
-                Request(root,"v1/operations/close-day","{\"organization\":\"spoof\",\"operationId\":\""+id+"\"}",true,200);
+                var rejected=Request(root,"v1/operations/close-day",Bridge.Json().Serialize(new {testReject=true,operationId=Guid.NewGuid().ToString()}),true,422);
+                Check(rejected.Contains("ACT_FIELDS") && rejected.Contains("Не заполнена статья расходов") && !rejected.Contains("Модуль(916)"),"wrong act error: "+rejected);
+                Request(root,"v1/operations/close-day",Bridge.Json().Serialize(new {organization="spoof", expense="spoof", income="spoof", surplusPrice="spoof",operationId=id}),true,200);
                 var csv=Request(root,"v1/reports/"+id+".csv",null,true,200);
                 Check(csv.Contains("Недостача;150") && csv.Contains("без цены;1") && csv.Contains("00123"),"report "+csv);
                 Request(root,"v1/reports/other.csv",null,true,400); Request(root,"v1/settings",null,true,404);
