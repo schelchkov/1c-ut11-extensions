@@ -26,6 +26,12 @@
 
 **Ревизия склада для Urovo DT40 · 1.0.1.** 10 декабря 2026 года пользователь подтвердил работу комплекта и разрешил выпуск в main. APK 1.0.1 установлен на физический ТСД поверх прежней версии с сохранением данных. Сохранение факта — физической ENT; новый круг доступен через два подтверждения в меню. Исправлено добавление штрихкода через серверное задание, bridge проверяет актуальный модуль и сохраняет подробные ошибки. [Release 1.0.1](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/tsd-stocktaking-app/v1.0.1) · [Windows bridge](https://github.com/schelchkov/1c-ut11-extensions/releases/download/tsd-stocktaking-app/v1.0.1/TsdBridge-1.0.1-win.zip) · [Перенос в рабочую базу](docs/install/tsd-stocktaking-production-1.0.1.md) · [Проверки](docs/testing/tsd-stocktaking-app-1.0.1.md). Актуальный CFE из проверенной тестовой базы агенту не передан: для первой установки в рабочую базу экспортируйте целиком проверенное расширение из тестового Конфигуратора. BSL из выпуска — полный общий модуль для обновления, а не установочный CFE. Рабочая установка пользователем пока не подтверждена.
 
+## Предварительные версии ревизии склада
+
+- [Мост 0.2.9-dev и модуль 1С для складских актов](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/tsd-bridge/v0.2.9-dev) — выбор статей, цены излишков и сообщения проверки УТ. Работает с APK 1.0.3-dev.
+- [ТСД 1.0.3-dev и мост 0.2.8-dev](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/tsd-stocktaking-app/v1.0.3-dev) — исправлено сканирование нового штрихкода.
+- [Архив 1.0.2-dev и мост 0.2.7-dev](https://github.com/schelchkov/1c-ut11-extensions/releases/tag/tsd-stocktaking-app/v1.0.2-dev) — ручной пересчёт без штрихкода. В этой сборке есть ошибка обычного сканирования, используйте APK 1.0.3-dev.
+
 ## Материалы
 
 Расширение **Карточки товаров 0.1.1** проверено пользователем в тестовой базе 25 ноября 2026 года. Оно работает с помощником для macOS **0.4.0-dev**. [Установка и проверка обмена](docs/install/product-cards-extension-0.1.1.md) · [Манифест](docs/releases/product-cards-extension-0.1.1.json).
